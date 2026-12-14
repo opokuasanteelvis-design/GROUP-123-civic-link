@@ -61,8 +61,8 @@
             </label>
 
             <label class="field">
-              Photo Evidence (optional, preview only in sample mode)
-              <input id="rep-photo" type="file" accept="image/*" />
+              Photo Evidence (optional, JPG/PNG/WEBP/GIF up to 3MB)
+              <input id="rep-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
               <span class="form-hint" id="photo-preview-name">No image selected.</span>
             </label>
 
@@ -82,8 +82,8 @@
             <li>Track progress anytime on the <a href="my-reports.html">My Reports</a> page.</li>
           </ul>
           <div class="alert alert-info">
-            <strong>Sample Mode:</strong> Submissions are saved locally in your browser so you can test
-            the full workflow before connecting MySQL.
+            <strong>Traceable Submissions:</strong> Your report is saved under your authenticated
+            account with a unique reference code and initial status history entry.
           </div>
         </aside>
       </div>
@@ -97,15 +97,20 @@
   <script>
     CivicLinkNav.initNav('submit');
 
+    const token = localStorage.getItem('civiclink_token');
+    if (!token) {
+      window.location.href = 'login.html';
+    }
+
     const photoInput = document.getElementById('rep-photo');
     photoInput.addEventListener('change', () => {
       const file = photoInput.files[0];
       document.getElementById('photo-preview-name').textContent = file
-        ? `Selected: ${file.name}`
+        ? `Selected: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`
         : 'No image selected.';
     });
 
-    document.getElementById('submit-form').addEventListener('submit', (e) => {
+    document.getElementById('submit-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('rep-error');
       const okEl = document.getElementById('rep-success');
@@ -116,9 +121,14 @@
       const category = document.getElementById('rep-cat').value;
       const title = document.getElementById('rep-title').value.trim();
       const description = document.getElementById('rep-desc').value.trim();
-      const location = document.getElementById('rep-location').value.trim();
-      const photoName = photoInput.files[0]?.name || '';
+      const locationText = document.getElementById('rep-location').value.trim();
+      const photoFile = photoInput.files[0];
 
+      if (!['Campus', 'Community'].includes(environment)) {
+        errEl.textContent = 'Environment must be Campus or Community.';
+        errEl.classList.remove('hidden');
+        return;
+      }
       if (!category) {
         errEl.textContent = 'Please select a problem category.';
         errEl.classList.remove('hidden');
@@ -134,20 +144,52 @@
         errEl.classList.remove('hidden');
         return;
       }
+      if (photoFile) {
+        const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        if (!allowed.includes(photoFile.type)) {
+          errEl.textContent = 'Only JPG, PNG, WEBP, or GIF images are allowed.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (photoFile.size > 3 * 1024 * 1024) {
+          errEl.textContent = 'Photo must be 3MB or smaller.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
 
-      const created = CivicLinkMock.addReport({
-        environment,
-        category,
-        title,
-        description,
-        location,
-        photoName,
-      });
+      const formData = new FormData();
+      formData.append('environment', environment);
+      formData.append('category', category);
+      formData.append('title', title);
+      formData.append('description', description);
+      if (locationText) formData.append('location_text', locationText);
+      if (photoFile) formData.append('photo', photoFile);
 
-      document.getElementById('submit-form').reset();
-      document.getElementById('photo-preview-name').textContent = 'No image selected.';
-      okEl.innerHTML = `Report submitted! Your reference code is <strong>${created.referenceCode}</strong>. <a href="my-reports.html">Track it in My Reports</a>.`;
-      okEl.classList.remove('hidden');
+      try {
+        const res = await fetch('/api/reports', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
+        const data = await res.json();
+        if (res.status === 401) {
+          localStorage.removeItem('civiclink_token');
+          window.location.href = 'login.html';
+          return;
+        }
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to submit report.');
+        }
+
+        document.getElementById('submit-form').reset();
+        document.getElementById('photo-preview-name').textContent = 'No image selected.';
+        okEl.innerHTML = `Report submitted successfully! Your reference code is <strong>${data.report.reference_code}</strong>. <a href="my-reports.html">Track it in My Reports</a>.`;
+        okEl.classList.remove('hidden');
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
     });
   </script>
 </body>

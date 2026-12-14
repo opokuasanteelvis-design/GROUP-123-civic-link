@@ -61,46 +61,75 @@
   <script>
     CivicLinkNav.initNav('dashboard');
 
-    const state = CivicLinkMock.getState();
-    const user = state.currentUser || { name: 'Ama Mensah', email: 'ama.mensah@civiclink.edu' };
-    document.getElementById('welcome-heading').textContent = `Welcome, ${user.name}`;
+    async function loadDashboard() {
+      const token = localStorage.getItem('civiclink_token');
+      const state = CivicLinkMock.getState();
+      const user = state.currentUser || { name: 'Reporter', email: '' };
+      document.getElementById('welcome-heading').textContent = `Welcome, ${user.name}`;
 
-    const myReports = state.reports.filter(
-      (r) => r.reporterEmail === user.email || r.reporterName === user.name
-    );
+      let myReports = [];
+      if (token) {
+        try {
+          const res = await fetch('/api/reports/mine', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            myReports = data.reports.map((r) => ({
+              referenceCode: r.reference_code,
+              title: r.title,
+              environment: r.environment,
+              category: r.category,
+              location: r.location_text || 'Not specified',
+              createdAt: r.created_at,
+              status: r.status,
+            }));
+          }
+        } catch {
+          // Fallback to sample data if offline
+        }
+      } else {
+        myReports = state.reports.filter(
+          (r) => r.reporterEmail === user.email || r.reporterName === user.name
+        );
+      }
 
-    document.getElementById('stat-total').textContent = myReports.length;
-    document.getElementById('stat-open').textContent = myReports.filter(
-      (r) => r.status === 'Submitted' || r.status === 'Under Review'
-    ).length;
-    document.getElementById('stat-progress').textContent = myReports.filter(
-      (r) => r.status === 'Assigned' || r.status === 'In Progress'
-    ).length;
-    document.getElementById('stat-resolved').textContent = myReports.filter(
-      (r) => r.status === 'Resolved'
-    ).length;
+      document.getElementById('stat-total').textContent = myReports.length;
+      document.getElementById('stat-open').textContent = myReports.filter(
+        (r) => r.status === 'Submitted' || r.status === 'Under Review'
+      ).length;
+      document.getElementById('stat-progress').textContent = myReports.filter(
+        (r) => r.status === 'Assigned' || r.status === 'In Progress'
+      ).length;
+      document.getElementById('stat-resolved').textContent = myReports.filter(
+        (r) => r.status === 'Resolved'
+      ).length;
 
-    const listEl = document.getElementById('recent-list');
-    if (myReports.length === 0) {
-      listEl.innerHTML = '<p class="form-hint">No reports yet. Submit your first report to see it here.</p>';
-    } else {
-      myReports.slice(0, 3).forEach((r) => {
-        const card = document.createElement('div');
-        card.className = 'report-card';
-        card.innerHTML = `
-          <div>
-            <span class="ref-code">${r.referenceCode}</span>
-            <h3>${r.title}</h3>
-            <div class="report-meta">${r.environment} • ${r.category} • ${r.location} • ${r.createdAt}</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${r.status}</span>
-            <a class="btn btn-outline btn-sm" href="my-reports.html">Details</a>
-          </div>
-        `;
-        listEl.appendChild(card);
-      });
+      const listEl = document.getElementById('recent-list');
+      listEl.innerHTML = '';
+      if (myReports.length === 0) {
+        listEl.innerHTML = '<p class="form-hint">No reports yet. Submit your first report to see it here.</p>';
+      } else {
+        myReports.slice(0, 3).forEach((r) => {
+          const card = document.createElement('div');
+          card.className = 'report-card';
+          card.innerHTML = `
+            <div>
+              <span class="ref-code">${r.referenceCode}</span>
+              <h3>${r.title}</h3>
+              <div class="report-meta">${r.environment} • ${r.category} • ${r.location} • ${r.createdAt}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${r.status}</span>
+              <a class="btn btn-outline btn-sm" href="my-reports.html">Details</a>
+            </div>
+          `;
+          listEl.appendChild(card);
+        });
+      }
     }
+
+    loadDashboard();
   </script>
 </body>
 </html>

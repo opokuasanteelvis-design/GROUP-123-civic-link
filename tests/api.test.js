@@ -131,11 +131,13 @@ describe('CivicLink API Automated Tests', () => {
         description: 'Water is pooling on the pavement near the main library entrance.',
         environment: 'Campus',
         location_text: 'Main Library Entrance',
+        reporter_id: adminUserId, // Attempt to spoof another user; must be ignored
       });
 
     assert.equal(res.status, 201);
     assert.match(res.body.report.reference_code, /^CL-\d{4}-[A-F0-9]{6}$/);
     assert.equal(res.body.report.status, 'Submitted');
+    assert.notEqual(res.body.report.reporter_id, adminUserId);
     assert.equal(res.body.sms.delivered, true);
     assert.equal(res.body.sms.mode, 'mock');
     createdReportId = res.body.report.id;

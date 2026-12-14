@@ -64,17 +64,53 @@
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('my-reports');
+    let cachedReports = [];
 
-    function renderReports() {
+    async function fetchReports() {
+      const token = localStorage.getItem('civiclink_token');
+      if (token) {
+        try {
+          const res = await fetch('/api/reports/mine', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            cachedReports = data.reports.map((r) => ({
+              id: r.id,
+              referenceCode: r.reference_code,
+              title: r.title,
+              description: r.description,
+              environment: r.environment,
+              category: r.category,
+              location: r.location_text || 'Not specified',
+              photoPath: r.photo_path || '',
+              status: r.status,
+              assignedTo: r.assignee_name || '',
+              createdAt: r.created_at,
+              fromApi: true,
+            }));
+            renderReports();
+            return;
+          }
+        } catch {
+          // Fallback to sample data if offline
+        }
+      }
+
       const state = CivicLinkMock.getState();
       const user = state.currentUser || { name: 'Ama Mensah', email: 'ama.mensah@civiclink.edu' };
+      cachedReports = state.reports.filter(
+        (r) => r.reporterEmail === user.email || r.reporterName === user.name
+      );
+      renderReports();
+    }
+
+    function renderReports() {
       const search = document.getElementById('my-search').value.trim().toLowerCase();
       const status = document.getElementById('my-status').value;
       const env = document.getElementById('my-env').value;
 
-      const filtered = state.reports.filter((r) => {
-        const isOwner = r.reporterEmail === user.email || r.reporterName === user.name;
-        if (!isOwner) return false;
+      const filtered = cachedReports.filter((r) => {
         if (status && r.status !== status) return false;
         if (env && r.environment !== env) return false;
         if (
@@ -109,7 +145,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
             <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${r.status}</span>
-            <button class="btn btn-outline btn-sm" type="button" data-id="${r.id}">View History</button>
+            <button class="btn btn-outline btn-sm" type="button">View History</button>
           </div>
         `;
         card.querySelector('button').addEventListener('click', () => openHistoryModal(r));
@@ -117,9 +153,28 @@
       });
     }
 
-    function openHistoryModal(report) {
+    async function openHistoryModal(report) {
       document.getElementById('modal-ref').textContent = report.referenceCode;
       document.getElementById('modal-title').textContent = report.title;
+
+      let history = report.history || [];
+      if (report.fromApi) {
+        const token = localStorage.getItem('civiclink_token');
+        const res = await fetch(`/api/reports/${report.id}/history`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          history = data.history.map((h) => ({
+            oldStatus: h.old_status,
+            newStatus: h.new_status,
+            note: h.note || 'No note',
+            changedBy: h.changed_by_name,
+            changedAt: h.changed_at,
+          }));
+        }
+      }
+
       document.getElementById('modal-body').innerHTML = `
         <p>${report.description}</p>
         <p class="report-meta">
@@ -127,9 +182,14 @@
           Environment: ${report.environment} •
           Location: ${report.location}
         </p>
+        ${
+          report.photoPath
+            ? `<img src="${report.photoPath}" alt="Uploaded report photo" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border);margin-top:8px;" />`
+            : ''
+        }
         <h3 style="margin:18px 0 8px;">Status History</h3>
         <ul class="timeline">
-          ${report.history
+          ${history
             .map((h) => {
               const step = h.oldStatus ? `${h.oldStatus} → ${h.newStatus}` : h.newStatus;
               return `<li><strong>${step}</strong> — ${h.note} <span class="form-hint">(${h.changedBy}, ${h.changedAt})</span></li>`;
@@ -150,7 +210,7 @@
     document.getElementById('modal-close').addEventListener('click', closeModal);
     document.getElementById('modal-backdrop').addEventListener('click', closeModal);
 
-    renderReports();
+    fetchReports();
   </script>
 </body>
 </html>
