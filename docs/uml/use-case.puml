@@ -1,0 +1,31 @@
+@startuml
+left to right direction
+actor Reporter
+actor Administrator
+
+rectangle CivicLink {
+  usecase "Register / Sign in" as UC1
+  usecase "Submit Problem Report" as UC2
+  usecase "Add Location / Photo" as UC3
+  usecase "Track Own Report" as UC4
+  usecase "Review Reports" as UC5
+  usecase "Assign Report" as UC6
+  usecase "Update Status" as UC7
+  usecase "View Status History" as UC8
+  usecase "Trigger SMS Test Notification" as UC9
+}
+
+Reporter --> UC1
+Reporter --> UC2
+Reporter --> UC3
+Reporter --> UC4
+Reporter --> UC8
+
+Administrator --> UC1
+Administrator --> UC5
+Administrator --> UC6
+Administrator --> UC7
+
+UC2 .> UC9 : may trigger
+UC7 .> UC9 : may trigger
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+start
+:User signs in;
+:Open report form;
+:Enter category, title and description;
+if (Input valid?) then (Yes)
+  :Submit report to server;
+  :Generate unique reference code;
+  :Save report in MySQL;
+  :Attempt SMS sandbox notification;
+  :Display confirmation and reference code;
+else (No)
+  :Display validation errors;
+endif
+stop
+@enduml

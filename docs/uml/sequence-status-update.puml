@@ -1,0 +1,17 @@
+@startuml
+actor Administrator
+participant "Web Browser" as UI
+participant "Express API" as API
+database MySQL
+participant "SMS Sandbox" as SMS
+
+Administrator -> UI : Select report and new status
+UI -> API : PATCH /api/admin/reports/:id
+API -> API : Authenticate and authorize admin
+API -> MySQL : Update report status
+API -> MySQL : Insert status history
+API -> SMS : Send test notification
+SMS --> API : Success or failure
+API --> UI : Return update result
+UI --> Administrator : Display updated status
+@enduml

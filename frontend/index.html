@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicLink — Campus & Community Problem Reporting</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">CL</span>
+        <div>
+          <h1>CivicLink</h1>
+          <p class="brand-sub">Campus &amp; Community Issue Tracker</p>
+        </div>
+      </div>
+      <div id="user-bar" class="user-bar hidden">
+        <span id="user-pill" class="user-pill"></span>
+        <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Auth View -->
+    <section id="auth-section" class="card auth-card">
+      <div class="tabs" role="tablist">
+        <button id="tab-login" class="tab active" type="button" role="tab" aria-selected="true">Sign in</button>
+        <button id="tab-register" class="tab" type="button" role="tab" aria-selected="false">Register</button>
+      </div>
+
+      <form id="login-form" class="form-stack">
+        <h2>Sign in to CivicLink</h2>
+        <label>
+          <span>Email address</span>
+          <input id="login-email" type="email" required placeholder="you@civiclink.edu" />
+        </label>
+        <label>
+          <span>Password</span>
+          <input id="login-password" type="password" required placeholder="Enter your password" />
+        </label>
+        <p id="login-error" class="alert alert-error hidden" role="alert"></p>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+
+        <div class="demo-box">
+          <span>Demo quick-fill:</span>
+          <button id="demo-reporter-btn" class="btn btn-ghost btn-sm" type="button">Reporter</button>
+          <button id="demo-admin-btn" class="btn btn-ghost btn-sm" type="button">Administrator</button>
+        </div>
+      </form>
+
+      <form id="register-form" class="form-stack hidden">
+        <h2>Create a Reporter Account</h2>
+        <label>
+          <span>Full name</span>
+          <input id="reg-name" type="text" required minlength="2" placeholder="e.g. Kwame Boateng" />
+        </label>
+        <label>
+          <span>Email address</span>
+          <input id="reg-email" type="email" required placeholder="kwame@civiclink.edu" />
+        </label>
+        <label>
+          <span>Phone (optional, for SMS sandbox)</span>
+          <input id="reg-phone" type="tel" placeholder="+233200000000" />
+        </label>
+        <label>
+          <span>Password (min 8 characters)</span>
+          <input id="reg-password" type="password" required minlength="8" placeholder="At least 8 characters" />
+        </label>
+        <p id="register-error" class="alert alert-error hidden" role="alert"></p>
+        <button class="btn btn-primary" type="submit">Create account</button>
+      </form>
+    </section>
+
+    <!-- Reporter Workspace -->
+    <section id="reporter-section" class="workspace hidden">
+      <div class="grid-two">
+        <div class="card">
+          <h2>Submit a Problem Report</h2>
+          <p class="muted">Report non-emergency campus or community issues to receive a tracking code.</p>
+          <form id="report-form" class="form-stack">
+            <div class="grid-two-tight">
+              <label>
+                <span>Environment</span>
+                <select id="rep-environment" required>
+                  <option value="Campus">Campus</option>
+                  <option value="Community">Community</option>
+                </select>
+              </label>
+              <label>
+                <span>Category</span>
+                <select id="rep-category" required>
+                  <option value="">Select category...</option>
+                  <option value="Damaged Facility">Damaged Facility</option>
+                  <option value="Waste / Sanitation">Waste / Sanitation</option>
+                  <option value="Road / Pothole">Road / Pothole</option>
+                  <option value="Water / Leaking Pipe">Water / Leaking Pipe</option>
+                  <option value="Streetlight / Lighting">Streetlight / Lighting</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              <span>Title</span>
+              <input id="rep-title" type="text" required minlength="3" maxlength="180" placeholder="Short summary of the issue" />
+            </label>
+            <label>
+              <span>Description</span>
+              <textarea id="rep-description" rows="4" required minlength="5" placeholder="Describe the problem and any helpful details"></textarea>
+            </label>
+            <label>
+              <span>Location (optional)</span>
+              <input id="rep-location" type="text" maxlength="255" placeholder="e.g. Science Block East Walkway" />
+            </label>
+            <label>
+              <span>Photo (optional, JPG/PNG/WEBP/GIF up to 3MB)</span>
+              <input id="rep-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+            </label>
+            <p id="report-error" class="alert alert-error hidden" role="alert"></p>
+            <div id="report-success" class="alert alert-success hidden" role="status"></div>
+            <button class="btn btn-primary" type="submit">Submit report</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2>My Submitted Reports</h2>
+            <button id="refresh-mine-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="my-reports-list" class="report-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin Workspace -->
+    <section id="admin-section" class="workspace hidden">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h2>Administrator Report Queue</h2>
+            <p class="muted">Review submissions, assign responsibility, and update status.</p>
+          </div>
+          <button id="refresh-admin-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+        </div>
+
+        <div class="filters-bar">
+          <input id="filter-search" type="search" placeholder="Search ref code, title, category..." />
+          <select id="filter-status">
+            <option value="">All statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+          <select id="filter-environment">
+            <option value="">All environments</option>
+            <option value="Campus">Campus</option>
+            <option value="Community">Community</option>
+          </select>
+        </div>
+
+        <div id="admin-reports-list" class="report-list"></div>
+      </div>
+    </section>
+
+    <!-- Report Detail & Status History Modal -->
+    <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-backdrop" id="modal-close-backdrop"></div>
+      <div class="modal-card card">
+        <div class="card-header-row">
+          <div>
+            <span id="modal-ref" class="ref-code"></span>
+            <h2 id="modal-title"></h2>
+          </div>
+          <button id="modal-close-btn" class="btn btn-secondary btn-sm" type="button">Close</button>
+        </div>
+        <div id="modal-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

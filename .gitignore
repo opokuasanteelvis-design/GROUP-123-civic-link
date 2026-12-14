@@ -1,0 +1,22 @@
+# Environment variables
+.env
+.env.local
+
+# Dependencies
+node_modules/
+
+# Local databases & runtime data
+*.db
+*.sqlite
+*.sqlite3
+database/*.sql.bak
+
+# Uploaded files (may contain user/test media)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Logs & OS files
+logs/
+*.log
+.DS_Store
+Thumbs.db

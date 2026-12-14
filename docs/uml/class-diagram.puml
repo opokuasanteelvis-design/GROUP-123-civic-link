@@ -1,0 +1,38 @@
+@startuml
+class User {
+  +id: int
+  +fullName: string
+  +email: string
+  +passwordHash: string
+  +phone: string
+  +role: string
+  +createdAt: datetime
+}
+
+class Report {
+  +id: int
+  +referenceCode: string
+  +category: string
+  +title: string
+  +description: string
+  +environment: string
+  +locationText: string
+  +photoPath: string
+  +status: string
+  +createdAt: datetime
+  +updatedAt: datetime
+}
+
+class StatusHistory {
+  +id: int
+  +oldStatus: string
+  +newStatus: string
+  +note: string
+  +changedAt: datetime
+}
+
+User "1" -- "0..*" Report : submits
+User "0..1" -- "0..*" Report : assigned to
+Report "1" -- "0..*" StatusHistory : has
+User "1" -- "0..*" StatusHistory : changes
+@enduml
