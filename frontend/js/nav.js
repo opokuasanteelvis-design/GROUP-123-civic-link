@@ -74,7 +74,11 @@
               .join('')}
             ${
               user
-                ? '<button id="nav-logout-btn" class="nav-logout" type="button">Logout</button>'
+                ? `${
+                    user.profile_photo
+                      ? `<img class="nav-avatar" src="${escapeHtml(user.profile_photo)}" alt="Profile avatar" />`
+                      : `<span class="nav-avatar" aria-hidden="true">${escapeHtml((user.full_name || user.name || 'U').charAt(0).toUpperCase())}</span>`
+                  }<button id="nav-logout-btn" class="nav-logout" type="button">Logout</button>`
                 : ''
             }
           </nav>

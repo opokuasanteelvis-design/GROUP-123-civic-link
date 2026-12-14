@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(190) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   phone VARCHAR(32) NULL,
+  profile_photo VARCHAR(255) NULL,
   role ENUM('reporter', 'admin') NOT NULL DEFAULT 'reporter',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

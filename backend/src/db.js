@@ -39,6 +39,7 @@ async function initDb() {
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
       phone TEXT,
+      profile_photo TEXT,
       role TEXT NOT NULL DEFAULT 'reporter' CHECK (role IN ('reporter', 'admin')),
       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -77,6 +78,12 @@ async function initDb() {
       FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE RESTRICT
     );
   `);
+
+  // Safe migration for existing local SQLite databases
+  const userCols = sqliteDb.prepare('PRAGMA table_info(users)').all();
+  if (!userCols.some((c) => c.name === 'profile_photo')) {
+    sqliteDb.exec('ALTER TABLE users ADD COLUMN profile_photo TEXT;');
+  }
 }
 
 /**
