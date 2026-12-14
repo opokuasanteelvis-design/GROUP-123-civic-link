@@ -9,21 +9,21 @@
 <body>
   <header id="site-header" class="site-header"></header>
 
-  <main class="page-main">
-    <div class="container">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="app-sidebar" aria-label="User Navigation"></aside>
+
+    <main class="app-main">
+      <!-- Panel 6: My Reports -->
       <div class="page-header">
-        <div>
-          <h1>My Reports</h1>
-          <p>View and filter all problem reports you have personally submitted.</p>
-        </div>
-        <a class="btn btn-teal" href="submit-report.html">+ Submit Report</a>
+        <h1>My Reports</h1>
+        <a class="btn btn-blue btn-sm" href="submit-report.html">+ Report a Problem</a>
       </div>
 
       <section class="card">
-        <div class="filters-bar">
-          <input id="my-search" type="search" placeholder="Search by reference number or title..." />
-          <select id="my-status">
-            <option value="">All statuses</option>
+        <form id="search-form" class="search-bar-row">
+          <input id="my-search" type="search" placeholder="Search by reference code or title..." />
+          <select id="my-status" style="max-width: 185px;">
+            <option value="">All Statuses</option>
             <option value="Submitted">Submitted</option>
             <option value="Under Review">Under Review</option>
             <option value="Assigned">Assigned</option>
@@ -31,92 +31,156 @@
             <option value="Resolved">Resolved</option>
             <option value="Rejected">Rejected</option>
           </select>
-          <select id="my-env">
-            <option value="">All environments</option>
-            <option value="Campus">Campus</option>
-            <option value="Community">Community</option>
-          </select>
+          <button class="btn btn-blue" type="submit">Search</button>
+        </form>
+
+        <div id="my-loading" class="loading-box">
+          <span class="spinner"></span>
+          <span>Loading your reports...</span>
         </div>
 
-        <div id="my-reports-container" class="report-cards">
-          <div class="loading-box"><span class="spinner"></span><span>Loading your reports...</span></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="my-tbody"></tbody>
+          </table>
         </div>
+
+        <div id="pagination" class="pagination"></div>
       </section>
-    </div>
-  </main>
-
-  <footer id="site-footer" class="site-footer"></footer>
+    </main>
+  </div>
 
   <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('my-reports');
-    let myReports = [];
+
+    const PAGE_SIZE = 6;
+    let allReports = [];
+    let currentPage = 1;
 
     async function loadMyReports() {
       const auth = await CivicLinkApi.requireAuth();
       if (!auth) return;
+      CivicLinkNav.initNav('my-reports');
 
-      const container = document.getElementById('my-reports-container');
+      const loading = document.getElementById('my-loading');
       try {
         const data = await CivicLinkApi.request('/api/reports/mine');
-        myReports = data.reports || [];
-        renderReports();
+        loading.classList.add('hidden');
+        allReports = data.reports || [];
+        renderTable();
       } catch (err) {
-        container.innerHTML = `<p class="alert alert-error">${CivicLinkNav.escapeHtml(err.message)}</p>`;
+        loading.classList.add('hidden');
+        document.getElementById('my-tbody').innerHTML =
+          `<tr><td colspan="6" class="alert alert-error">${CivicLinkNav.escapeHtml(err.message)}</td></tr>`;
       }
     }
 
-    function renderReports() {
-      const search = document.getElementById('my-search').value.trim().toLowerCase();
+    function renderTable() {
+      const term = document.getElementById('my-search').value.trim().toLowerCase();
       const status = document.getElementById('my-status').value;
-      const env = document.getElementById('my-env').value;
 
-      const filtered = myReports.filter((r) => {
+      const filtered = allReports.filter((r) => {
         if (status && r.status !== status) return false;
-        if (env && r.environment !== env) return false;
         if (
-          search &&
-          !r.reference_code.toLowerCase().includes(search) &&
-          !r.title.toLowerCase().includes(search)
+          term &&
+          !r.reference_code.toLowerCase().includes(term) &&
+          !r.title.toLowerCase().includes(term)
         ) {
           return false;
         }
         return true;
       });
 
-      const container = document.getElementById('my-reports-container');
-      container.innerHTML = '';
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const slice = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-      if (filtered.length === 0) {
-        container.innerHTML = '<p class="form-hint">No matching reports found.</p>';
+      const tbody = document.getElementById('my-tbody');
+      if (slice.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="form-hint">No matching reports found.</td></tr>';
+        document.getElementById('pagination').innerHTML = '';
         return;
       }
 
       const esc = CivicLinkNav.escapeHtml;
-      filtered.forEach((r) => {
-        const card = document.createElement('div');
-        card.className = 'report-card';
-        card.innerHTML = `
-          <div>
-            <span class="ref-code">${esc(r.reference_code)}</span>
-            <h3>${esc(r.title)}</h3>
-            <div class="report-meta">
-              ${esc(r.category)} • ${esc(r.environment)} • Submitted: ${esc(CivicLinkApi.formatDate(r.created_at))}
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span>
-            <a class="btn btn-primary btn-sm" href="report-details.html?id=${r.id}">View Details</a>
-          </div>
-        `;
-        container.appendChild(card);
+      tbody.innerHTML = slice
+        .map(
+          (r) => `
+          <tr>
+            <td><span class="ref-code">${esc(r.reference_code)}</span></td>
+            <td><strong>${esc(r.title)}</strong></td>
+            <td>${esc(r.category)}</td>
+            <td><span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span></td>
+            <td>${esc(CivicLinkApi.formatDate(r.created_at))}</td>
+            <td><a class="btn btn-soft-blue btn-sm" href="report-details.html?id=${r.id}">View</a></td>
+          </tr>
+        `
+        )
+        .join('');
+
+      const pag = document.getElementById('pagination');
+      pag.innerHTML = '';
+
+      const prev = document.createElement('button');
+      prev.type = 'button';
+      prev.className = 'page-btn';
+      prev.textContent = '‹';
+      prev.disabled = currentPage === 1;
+      prev.addEventListener('click', () => {
+        currentPage -= 1;
+        renderTable();
       });
+      pag.appendChild(prev);
+
+      for (let p = 1; p <= totalPages; p += 1) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `page-btn ${p === currentPage ? 'active' : ''}`;
+        b.textContent = String(p);
+        b.addEventListener('click', () => {
+          currentPage = p;
+          renderTable();
+        });
+        pag.appendChild(b);
+      }
+
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'page-btn';
+      next.textContent = '›';
+      next.disabled = currentPage === totalPages;
+      next.addEventListener('click', () => {
+        currentPage += 1;
+        renderTable();
+      });
+      pag.appendChild(next);
     }
 
-    document.getElementById('my-search').addEventListener('input', renderReports);
-    document.getElementById('my-status').addEventListener('change', renderReports);
-    document.getElementById('my-env').addEventListener('change', renderReports);
+    document.getElementById('search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      currentPage = 1;
+      renderTable();
+    });
+    document.getElementById('my-search').addEventListener('input', () => {
+      currentPage = 1;
+      renderTable();
+    });
+    document.getElementById('my-status').addEventListener('change', () => {
+      currentPage = 1;
+      renderTable();
+    });
 
     loadMyReports();
   </script>

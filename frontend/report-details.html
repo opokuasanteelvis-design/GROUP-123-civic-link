@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Report Details &amp; Tracking — CivicLink</title>
+  <title>Track Your Report — CivicLink</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -11,71 +11,57 @@
 
   <main class="page-main">
     <div class="container">
-      <div class="page-header">
-        <div>
-          <span id="det-ref" class="ref-code"></span>
-          <h1 id="det-title">Report Details</h1>
-          <p id="det-meta" class="form-hint"></p>
-        </div>
-        <a id="back-link" class="btn btn-outline" href="my-reports.html">Back to My Reports</a>
+      <!-- Panel 8: Report Tracking -->
+      <div class="page-header" style="max-width: 820px; margin: 0 auto 18px;">
+        <h1 style="margin: 0;">Track Your Report</h1>
+        <a id="back-link" class="btn btn-outline btn-sm" href="my-reports.html">← Back to My Reports</a>
       </div>
 
-      <div id="det-loading" class="loading-box">
+      <div id="det-loading" class="loading-box" style="display:flex;justify-content:center;">
         <span class="spinner"></span>
-        <span>Loading report details and status history...</span>
+        <span>Loading report tracking details...</span>
       </div>
-      <p id="det-error" class="alert alert-error hidden"></p>
+      <p id="det-error" class="alert alert-error hidden" style="max-width:820px;margin:0 auto;"></p>
 
       <div id="det-content" class="hidden">
-        <!-- Visual Progress Timeline -->
-        <section class="card" style="margin-bottom: 20px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <h2 style="margin: 0; font-size: 1.15rem; color: var(--navy);">Progress Timeline</h2>
-            <span id="det-status-badge" class="badge"></span>
+        <section class="card track-card" style="margin-bottom: 22px;">
+          <div class="track-header-center">
+            <div id="track-icon-circle" class="track-check-circle">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <div>
+              <div id="det-ref" style="font-size: 1.55rem; font-weight: 800; color: var(--text); line-height: 1.1;"></div>
+              <div id="det-title" style="color: var(--text-muted); font-weight: 500;"></div>
+            </div>
           </div>
-          <div id="progress-stepper" class="progress-stepper"></div>
+
+          <!-- Horizontal 4-Stage Milestone Tracker -->
+          <div id="milestone-track" class="milestone-track"></div>
+
+          <!-- Latest Update Blue Callout -->
+          <div class="latest-update-box">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <strong>Latest Update:</strong>
+              <span id="det-status-badge" class="badge"></span>
+            </div>
+            <div id="latest-note" style="color: #1E3A5F;"></div>
+          </div>
         </section>
 
-        <div class="grid-2" style="align-items: start;">
-          <!-- Report Information -->
+        <div class="grid-2" style="max-width: 820px; margin: 0 auto; align-items: start;">
           <section class="card">
-            <h2 style="margin: 0 0 12px; font-size: 1.15rem; color: var(--navy);">Report Information</h2>
+            <h2 style="margin: 0 0 10px; font-size: 1.1rem;">Report Details</h2>
             <p id="det-desc" style="margin-top: 0;"></p>
-            <div class="grid-2" style="margin-top: 14px;">
-              <div>
-                <div class="stat-label">Environment</div>
-                <p id="det-env" style="margin: 4px 0 12px; font-weight: 600;"></p>
-              </div>
-              <div>
-                <div class="stat-label">Category</div>
-                <p id="det-cat" style="margin: 4px 0 12px; font-weight: 600;"></p>
-              </div>
-              <div>
-                <div class="stat-label">Location</div>
-                <p id="det-loc" style="margin: 4px 0 12px;"></p>
-              </div>
-              <div>
-                <div class="stat-label">Assigned To</div>
-                <p id="det-assignee" style="margin: 4px 0 12px;"></p>
-              </div>
-              <div>
-                <div class="stat-label">Submitted</div>
-                <p id="det-created" style="margin: 4px 0 0;"></p>
-              </div>
-              <div>
-                <div class="stat-label">Last Updated</div>
-                <p id="det-updated" style="margin: 4px 0 0;"></p>
-              </div>
-            </div>
-            <div id="det-photo-wrap" class="hidden" style="margin-top: 16px;">
-              <div class="stat-label" style="margin-bottom: 6px;">Attached Photograph</div>
-              <img id="det-photo" alt="Uploaded report evidence" style="max-width:100%;max-height:280px;border-radius:8px;border:1px solid var(--border);" />
+            <div class="form-hint" id="det-meta-list"></div>
+            <div id="det-photo-wrap" class="hidden" style="margin-top: 14px;">
+              <img id="det-photo" alt="Uploaded report evidence" style="max-width:100%;max-height:240px;border-radius:10px;border:1px solid var(--border);" />
             </div>
           </section>
 
-          <!-- Status History & Administrator Notes -->
           <section class="card">
-            <h2 style="margin: 0 0 12px; font-size: 1.15rem; color: var(--navy);">Status History &amp; Administrator Notes</h2>
+            <h2 style="margin: 0 0 10px; font-size: 1.1rem;">Status History &amp; Notes</h2>
             <ul id="det-history" class="timeline"></ul>
           </section>
         </div>
@@ -83,40 +69,86 @@
     </div>
   </main>
 
-  <footer id="site-footer" class="site-footer"></footer>
-
   <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
-    CivicLinkNav.initNav('my-reports');
+    CivicLinkNav.initNav('track');
 
-    const STEPS = ['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved'];
+    function shortDate(val) {
+      if (!val) return '';
+      const d = new Date(String(val).replace(' ', 'T'));
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
 
-    function renderStepper(status) {
-      const stepper = document.getElementById('progress-stepper');
+    function renderMilestones(status, history) {
+      const track = document.getElementById('milestone-track');
+      const checkSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
+      const gearSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>';
+      const starSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9.5 17 14.5 18.5 21.5 12 18 5.5 21.5 7 14.5 2 9.5 9 9"/></svg>';
+
+      const findDate = (statuses) => {
+        const hit = [...history].reverse().find((h) => statuses.includes(h.new_status));
+        return hit ? shortDate(hit.changed_at) : '';
+      };
+
       if (status === 'Rejected') {
-        stepper.innerHTML = `
-          <div class="step-item done">Submitted</div>
-          <div class="step-item rejected" style="grid-column: span 4;">Rejected</div>
+        document.getElementById('track-icon-circle').style.background = 'var(--error)';
+        track.innerHTML = `
+          <div class="milestone-node done">
+            <div class="milestone-dot">${checkSvg}</div>
+            <div class="milestone-title">Submitted</div>
+            <div class="milestone-date">${findDate(['Submitted'])}</div>
+          </div>
+          <div class="milestone-node rejected" style="grid-column: span 3;">
+            <div class="milestone-dot">✕</div>
+            <div class="milestone-title">Rejected</div>
+            <div class="milestone-date">${findDate(['Rejected'])}</div>
+          </div>
         `;
         return;
       }
 
-      const activeIdx = STEPS.indexOf(status);
-      stepper.innerHTML = STEPS.map((step, idx) => {
-        const cls = idx < activeIdx ? 'done' : idx === activeIdx ? 'current' : '';
-        return `<div class="step-item ${cls}">${step}</div>`;
-      }).join('');
+      const stageMap = {
+        Submitted: 0,
+        'Under Review': 1,
+        Assigned: 2,
+        'In Progress': 2,
+        Resolved: 3,
+      };
+      const activeIdx = stageMap[status] ?? 0;
+
+      const stages = [
+        { label: 'Submitted', date: findDate(['Submitted']), icon: checkSvg },
+        { label: 'Under Review', date: findDate(['Under Review']), icon: checkSvg },
+        { label: status === 'Assigned' ? 'Assigned' : 'In Progress', date: findDate(['Assigned', 'In Progress']), icon: gearSvg },
+        { label: 'Resolved', date: findDate(['Resolved']), icon: starSvg },
+      ];
+
+      track.innerHTML = stages
+        .map((st, idx) => {
+          const cls = idx < activeIdx || status === 'Resolved' ? 'done' : idx === activeIdx ? 'current' : '';
+          const icon = idx < activeIdx || status === 'Resolved' ? checkSvg : st.icon;
+          return `
+            <div class="milestone-node ${cls}">
+              <div class="milestone-dot">${icon}</div>
+              <div class="milestone-title">${st.label}</div>
+              <div class="milestone-date">${st.date}</div>
+            </div>
+          `;
+        })
+        .join('');
     }
 
     async function loadDetails() {
       const auth = await CivicLinkApi.requireAuth();
       if (!auth) return;
+      CivicLinkNav.initNav('track');
 
       if (auth.user.role === 'admin') {
         const back = document.getElementById('back-link');
         back.href = 'admin-dashboard.html';
-        back.textContent = 'Back to Admin Dashboard';
+        back.textContent = '← Back to Admin Dashboard';
       }
 
       const id = new URLSearchParams(window.location.search).get('id');
@@ -125,7 +157,7 @@
 
       if (!id) {
         loading.classList.add('hidden');
-        errEl.textContent = 'No report ID provided.';
+        errEl.textContent = 'No report ID specified.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -141,36 +173,40 @@
 
         document.getElementById('det-ref').textContent = report.reference_code;
         document.getElementById('det-title').textContent = report.title;
-        document.getElementById('det-meta').textContent = `Submitted by ${report.reporter_name}`;
         document.getElementById('det-desc').textContent = report.description;
-        document.getElementById('det-env').textContent = report.environment;
-        document.getElementById('det-cat').textContent = report.category;
-        document.getElementById('det-loc').textContent = report.location_text || 'Not specified';
-        document.getElementById('det-assignee').textContent = report.assignee_name || 'Unassigned';
-        document.getElementById('det-created').textContent = CivicLinkApi.formatDate(report.created_at);
-        document.getElementById('det-updated').textContent = CivicLinkApi.formatDate(report.updated_at);
 
         const badge = document.getElementById('det-status-badge');
         badge.className = CivicLinkApi.statusBadgeClass(report.status);
         badge.textContent = report.status;
 
-        renderStepper(report.status);
+        const latest = history[history.length - 1];
+        document.getElementById('latest-note').textContent =
+          latest?.note || `Your report status is currently "${report.status}".`;
+
+        const esc = CivicLinkNav.escapeHtml;
+        document.getElementById('det-meta-list').innerHTML = `
+          <div><strong>Category:</strong> ${esc(report.category)}</div>
+          <div><strong>Environment:</strong> ${esc(report.environment)}</div>
+          <div><strong>Location:</strong> ${esc(report.location_text || 'Not specified')}</div>
+          <div><strong>Assigned To:</strong> ${esc(report.assignee_name || 'Pending assignment')}</div>
+          <div><strong>Last Updated:</strong> ${esc(CivicLinkApi.formatDate(report.updated_at))}</div>
+        `;
+
+        renderMilestones(report.status, history);
 
         if (report.photo_path) {
           document.getElementById('det-photo').src = report.photo_path;
           document.getElementById('det-photo-wrap').classList.remove('hidden');
         }
 
-        const esc = CivicLinkNav.escapeHtml;
-        const historyEl = document.getElementById('det-history');
-        historyEl.innerHTML = history
+        document.getElementById('det-history').innerHTML = history
           .map((h) => {
             const transition = h.old_status ? `${h.old_status} → ${h.new_status}` : h.new_status;
             return `
               <li>
                 <strong>${esc(transition)}</strong>
-                <div>${esc(h.note || 'No administrative note added.')}</div>
-                <div class="form-hint">${esc(h.changed_by_name)} (${esc(h.changed_by_role)}) • ${esc(CivicLinkApi.formatDate(h.changed_at))}</div>
+                <div>${esc(h.note || 'No note')}</div>
+                <div class="form-hint">${esc(h.changed_by_name)} • ${esc(CivicLinkApi.formatDate(h.changed_at))}</div>
               </li>
             `;
           })

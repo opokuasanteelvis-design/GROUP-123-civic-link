@@ -9,14 +9,15 @@
 <body>
   <header id="site-header" class="site-header"></header>
 
-  <main class="page-main">
-    <div class="container">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Account Navigation"></aside>
+
+    <main class="app-main">
       <div class="page-header">
         <div>
           <h1>Account Profile</h1>
-          <p>Manage your CivicLink profile photo and view your account details.</p>
+          <p>Upload a profile photo and view your registered account details.</p>
         </div>
-        <a class="btn btn-outline" href="dashboard.html">Back to Dashboard</a>
       </div>
 
       <section class="card" style="max-width: 680px;">
@@ -35,7 +36,7 @@
                 <input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required />
               </label>
               <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                <button id="photo-submit" class="btn btn-teal btn-sm" type="submit">Upload Photo</button>
+                <button id="photo-submit" class="btn btn-blue btn-sm" type="submit">Upload Photo</button>
                 <span id="photo-msg" class="form-hint"></span>
               </div>
             </form>
@@ -43,30 +44,28 @@
 
           <div class="grid-2">
             <div>
-              <div class="stat-label">Full Name</div>
-              <p id="prof-name" style="margin: 4px 0 16px; font-weight: 600;"></p>
+              <div class="form-hint">Full Name</div>
+              <p id="prof-name" style="margin: 2px 0 14px; font-weight: 700;"></p>
             </div>
             <div>
-              <div class="stat-label">Role</div>
-              <p id="prof-role" style="margin: 4px 0 16px; font-weight: 600; text-transform: capitalize;"></p>
+              <div class="form-hint">Role</div>
+              <p id="prof-role" style="margin: 2px 0 14px; font-weight: 700; text-transform: capitalize;"></p>
             </div>
             <div>
-              <div class="stat-label">Email Address</div>
-              <p id="prof-email" style="margin: 4px 0 16px;"></p>
+              <div class="form-hint">Email Address</div>
+              <p id="prof-email" style="margin: 2px 0 14px;"></p>
             </div>
             <div>
-              <div class="stat-label">Phone Number</div>
-              <p id="prof-phone" style="margin: 4px 0 16px;"></p>
+              <div class="form-hint">Phone Number</div>
+              <p id="prof-phone" style="margin: 2px 0 14px;"></p>
             </div>
           </div>
-          <div class="stat-label">Member Since</div>
-          <p id="prof-created" style="margin: 4px 0 0;"></p>
+          <div class="form-hint">Member Since</div>
+          <p id="prof-created" style="margin: 2px 0 0;"></p>
         </div>
       </section>
-    </div>
-  </main>
-
-  <footer id="site-footer" class="site-footer"></footer>
+    </main>
+  </div>
 
   <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
@@ -88,8 +87,9 @@
       const auth = await CivicLinkApi.requireAuth();
       if (!auth) return;
 
-      document.getElementById('profile-loading').classList.add('hidden');
       const user = auth.user;
+      CivicLinkNav.initNav('profile', { mode: user.role === 'admin' ? 'admin' : 'user' });
+      document.getElementById('profile-loading').classList.add('hidden');
       renderAvatar(user);
       document.getElementById('prof-name').textContent = user.full_name;
       document.getElementById('prof-role').textContent = user.role;
@@ -144,7 +144,7 @@
         const remember = Boolean(localStorage.getItem('civiclink_token'));
         CivicLinkApi.saveSession(token, data.user, remember);
         renderAvatar(data.user);
-        CivicLinkNav.initNav('profile');
+        CivicLinkNav.initNav('profile', { mode: data.user.role === 'admin' ? 'admin' : 'user' });
         msgEl.textContent = 'Profile photo updated!';
         msgEl.style.color = 'var(--success)';
       } catch (err) {

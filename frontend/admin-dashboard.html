@@ -9,43 +9,79 @@
 <body>
   <header id="site-header" class="site-header"></header>
 
-  <main class="page-main">
-    <div class="container">
+  <div class="app-shell">
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Admin Navigation"></aside>
+
+    <main class="app-main">
+      <!-- Panel 7: Admin Dashboard -->
       <div class="page-header">
-        <div>
-          <h1>Administrator Dashboard</h1>
-          <p>Monitor all reports, assign administrators, and update resolution status.</p>
-        </div>
-        <button id="refresh-btn" class="btn btn-outline btn-sm" type="button">Refresh Queue</button>
+        <h1>Admin Dashboard</h1>
+        <button id="refresh-btn" class="btn btn-outline btn-sm" type="button">Refresh</button>
       </div>
 
       <p id="adm-access-error" class="alert alert-error hidden" role="alert" style="margin-bottom: 20px;"></p>
 
       <div id="adm-content">
-        <section class="grid-4" style="margin-bottom: 24px;">
-          <div class="stat-card">
-            <div class="stat-label">Total Reports</div>
-            <div class="stat-value" id="adm-total">—</div>
+        <!-- 4 Pastel KPI Cards -->
+        <section class="grid-4" style="margin-bottom: 22px;">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon" id="adm-total-pill">0</div>
+            <div class="kpi-value" id="adm-total">0</div>
+            <div class="kpi-label">Total Reports</div>
           </div>
-          <div class="stat-card">
-            <div class="stat-label">Pending Reports</div>
-            <div class="stat-value" id="adm-pending">—</div>
+
+          <div class="kpi-card kpi-green">
+            <div class="kpi-icon" id="adm-resolved-pill">0</div>
+            <div class="kpi-value" id="adm-resolved">0</div>
+            <div class="kpi-label">Resolved</div>
           </div>
-          <div class="stat-card">
-            <div class="stat-label">Assigned Reports</div>
-            <div class="stat-value" id="adm-assigned">—</div>
+
+          <div class="kpi-card kpi-orange">
+            <div class="kpi-icon" id="adm-pending-pill">0</div>
+            <div class="kpi-value" id="adm-pending">0</div>
+            <div class="kpi-label">Pending</div>
           </div>
-          <div class="stat-card">
-            <div class="stat-label">Resolved Reports</div>
-            <div class="stat-value" id="adm-resolved">—</div>
+
+          <div class="kpi-card kpi-purple">
+            <div class="kpi-icon" id="adm-review-pill">0</div>
+            <div class="kpi-value" id="adm-review">0</div>
+            <div class="kpi-label">In Review</div>
           </div>
         </section>
 
+        <!-- Analytics Donut + Recent Reports Row -->
+        <section id="analytics" class="grid-2" style="margin-bottom: 22px; align-items: stretch;">
+          <div class="card">
+            <h2 style="margin: 0 0 12px; font-size: 1.1rem;">Reports by Category</h2>
+            <div class="donut-wrap">
+              <div id="donut-ring" class="donut-ring" style="background: conic-gradient(#1D63DC 0% 100%);">
+                <div id="donut-total" class="donut-hole">0</div>
+              </div>
+              <ul id="donut-legend" class="donut-legend"></ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="page-header" style="margin-bottom: 10px;">
+              <h2 style="margin: 0; font-size: 1.1rem;">Recent Reports</h2>
+              <a href="#manage" style="font-size: 0.88rem; font-weight: 600;">View All →</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <tbody id="adm-recent-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Full Manage Reports Table -->
         <section id="manage" class="card">
-          <div class="filters-bar">
-            <input id="adm-search" type="search" placeholder="Search ref number, title, category, reporter..." />
-            <select id="adm-status">
-              <option value="">All statuses</option>
+          <h2 style="margin: 0 0 14px; font-size: 1.15rem;">Manage Reports</h2>
+
+          <div class="search-bar-row">
+            <input id="adm-search" type="search" placeholder="Search ref code, title, category, reporter..." />
+            <select id="adm-status" style="max-width: 175px;">
+              <option value="">All Statuses</option>
               <option value="Submitted">Submitted</option>
               <option value="Under Review">Under Review</option>
               <option value="Assigned">Assigned</option>
@@ -53,8 +89,8 @@
               <option value="Resolved">Resolved</option>
               <option value="Rejected">Rejected</option>
             </select>
-            <select id="adm-env">
-              <option value="">All environments</option>
+            <select id="adm-env" style="max-width: 165px;">
+              <option value="">All Environments</option>
               <option value="Campus">Campus</option>
               <option value="Community">Community</option>
             </select>
@@ -83,8 +119,8 @@
           </div>
         </section>
       </div>
-    </div>
-  </main>
+    </main>
+  </div>
 
   <!-- Admin Assign & Update Modal -->
   <div id="admin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adm-modal-title">
@@ -101,18 +137,19 @@
     </div>
   </div>
 
-  <footer id="site-footer" class="site-footer"></footer>
-
   <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
-    CivicLinkNav.initNav('admin');
+    CivicLinkNav.initNav('admin', { mode: 'admin' });
 
+    const CHART_COLORS = ['#1D63DC', '#EF4444', '#F59E0B', '#1FA855', '#7C3AED', '#64748B'];
     let assignees = [];
 
     async function initAdminPage() {
       const auth = await CivicLinkApi.requireAuth('admin');
       if (!auth) return;
+
+      CivicLinkNav.initNav('admin', { mode: 'admin' });
 
       if (auth.unauthorized) {
         document.getElementById('adm-content').classList.add('hidden');
@@ -123,6 +160,48 @@
       }
 
       loadAdminDashboard();
+    }
+
+    function renderCategoryDonut(reports) {
+      const ring = document.getElementById('donut-ring');
+      const hole = document.getElementById('donut-total');
+      const legend = document.getElementById('donut-legend');
+      hole.textContent = reports.length;
+
+      if (reports.length === 0) {
+        ring.style.background = 'conic-gradient(#DCE6F2 0% 100%)';
+        legend.innerHTML = '<li class="form-hint">No reports yet</li>';
+        return;
+      }
+
+      const counts = {};
+      reports.forEach((r) => {
+        const key = r.category || 'Other';
+        counts[key] = (counts[key] || 0) + 1;
+      });
+
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      let accPct = 0;
+      const stops = [];
+      const esc = CivicLinkNav.escapeHtml;
+
+      legend.innerHTML = entries
+        .map(([cat, count], idx) => {
+          const pct = Math.round((count / reports.length) * 100);
+          const color = CHART_COLORS[idx % CHART_COLORS.length];
+          const nextAcc = idx === entries.length - 1 ? 100 : accPct + (count / reports.length) * 100;
+          stops.push(`${color} ${accPct.toFixed(1)}% ${nextAcc.toFixed(1)}%`);
+          accPct = nextAcc;
+          return `
+            <li>
+              <span><span class="legend-dot" style="background:${color};"></span>${esc(cat)}</span>
+              <strong>${pct}%</strong>
+            </li>
+          `;
+        })
+        .join('');
+
+      ring.style.background = `conic-gradient(${stops.join(', ')})`;
     }
 
     async function loadAdminDashboard() {
@@ -140,25 +219,51 @@
         if (status) params.set('status', status);
         if (env) params.set('environment', env);
 
-        const [assigneesData, reportsData] = await Promise.all([
+        const [assigneesData, allData, filteredData] = await Promise.all([
           CivicLinkApi.request('/api/admin/assignees'),
+          CivicLinkApi.request('/api/admin/reports'),
           CivicLinkApi.request(`/api/admin/reports?${params.toString()}`),
         ]);
 
         loading.classList.add('hidden');
         assignees = assigneesData.assignees || [];
-        const reports = reportsData.reports || [];
+        const allReports = allData.reports || [];
+        const reports = filteredData.reports || [];
 
-        document.getElementById('adm-total').textContent = reports.length;
-        document.getElementById('adm-pending').textContent = reports.filter(
-          (r) => r.status === 'Submitted' || r.status === 'Under Review'
+        const total = allReports.length;
+        const resolved = allReports.filter((r) => r.status === 'Resolved').length;
+        const pending = allReports.filter((r) => r.status === 'Submitted').length;
+        const inReview = allReports.filter(
+          (r) => r.status === 'Under Review' || r.status === 'Assigned' || r.status === 'In Progress'
         ).length;
-        document.getElementById('adm-assigned').textContent = reports.filter(
-          (r) => Boolean(r.assigned_to)
-        ).length;
-        document.getElementById('adm-resolved').textContent = reports.filter(
-          (r) => r.status === 'Resolved'
-        ).length;
+
+        document.getElementById('adm-total').textContent = total;
+        document.getElementById('adm-total-pill').textContent = total;
+        document.getElementById('adm-resolved').textContent = resolved;
+        document.getElementById('adm-resolved-pill').textContent = resolved;
+        document.getElementById('adm-pending').textContent = pending;
+        document.getElementById('adm-pending-pill').textContent = pending;
+        document.getElementById('adm-review').textContent = inReview;
+        document.getElementById('adm-review-pill').textContent = inReview;
+
+        renderCategoryDonut(allReports);
+
+        const esc = CivicLinkNav.escapeHtml;
+        const recentTbody = document.getElementById('adm-recent-tbody');
+        recentTbody.innerHTML = allReports.length === 0
+          ? '<tr><td class="form-hint">No reports yet.</td></tr>'
+          : allReports
+              .slice(0, 4)
+              .map(
+                (r) => `
+                <tr>
+                  <td><span class="ref-code">${esc(r.reference_code)}</span></td>
+                  <td><strong>${esc(r.title)}</strong></td>
+                  <td style="text-align:right;"><span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span></td>
+                </tr>
+              `
+              )
+              .join('');
 
         const tbody = document.getElementById('adm-table-body');
         tbody.innerHTML = '';
@@ -168,7 +273,6 @@
           return;
         }
 
-        const esc = CivicLinkNav.escapeHtml;
         reports.forEach((r) => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
@@ -183,8 +287,8 @@
             <td><span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span></td>
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="btn btn-teal btn-sm manage-btn" type="button">Update</button>
-                <a class="btn btn-outline btn-sm" href="report-details.html?id=${r.id}">Details</a>
+                <button class="btn btn-blue btn-sm manage-btn" type="button">Update</button>
+                <a class="btn btn-soft-blue btn-sm" href="report-details.html?id=${r.id}">View</a>
               </div>
             </td>
           `;
@@ -215,12 +319,12 @@
         const esc = CivicLinkNav.escapeHtml;
         body.innerHTML = `
           <p>${esc(report.description)}</p>
-          <p class="report-meta">
+          <p class="form-hint">
             Reporter: <strong>${esc(report.reporter_name)}</strong> (${esc(report.reporter_email)}) •
             ${esc(report.environment)} • ${esc(report.category)} • ${esc(report.location_text || 'Not specified')}
           </p>
 
-          <form id="adm-update-form" class="form-stack" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <form id="adm-update-form" class="form-stack" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
             <div class="grid-2">
               <label class="field">
                 Update Status
@@ -231,7 +335,7 @@
                 </select>
               </label>
               <label class="field">
-                Assign to Administrator
+                Assign Administrator
                 <select id="upd-assignee">
                   <option value="">Unassigned</option>
                   ${assignees
@@ -244,14 +348,14 @@
               </label>
             </div>
             <label class="field">
-              Administrative Note (required if Rejected)
+              Administrator Note &amp; SMS Update (required if Rejected)
               <textarea id="upd-note" rows="2" placeholder="Add status note or rejection reason..."></textarea>
             </label>
             <p id="upd-msg" class="alert hidden"></p>
-            <button id="upd-submit" class="btn btn-teal" type="submit">Save Update</button>
+            <button id="upd-submit" class="btn btn-blue" type="submit">Save &amp; Send SMS Update</button>
           </form>
 
-          <h3 style="margin:18px 0 8px;">Status History</h3>
+          <h3 style="margin:18px 0 8px;font-size:1rem;">Status History</h3>
           <ul class="timeline">
             ${history
               .map((h) => {
@@ -295,16 +399,16 @@
             if (updatedMsg && res.sms) {
               updatedMsg.className = 'alert alert-success';
               updatedMsg.textContent = res.sms.simulated
-                ? `Updated! SMS: Simulated locally (${res.sms.reason || 'mock mode'}).`
+                ? `Saved! SMS Notification: Simulated locally (${res.sms.reason || 'mock mode'}).`
                 : res.sms.delivered
-                  ? "Updated! SMS sent via Africa's Talking Sandbox."
-                  : `Updated! SMS failed (${res.sms.error}), status change saved.`;
+                  ? "Saved! SMS Notification sent via Africa's Talking Sandbox."
+                  : `Saved! SMS failed (${res.sms.error}), status change preserved.`;
             }
           } catch (err) {
             msg.className = 'alert alert-error';
             msg.textContent = err.message;
             btn.disabled = false;
-            btn.textContent = 'Save Update';
+            btn.textContent = 'Save & Send SMS Update';
           }
         });
       } catch (err) {
