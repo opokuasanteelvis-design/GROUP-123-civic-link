@@ -87,6 +87,7 @@
               status: r.status,
               assignedTo: r.assignee_name || '',
               createdAt: r.created_at,
+              updatedAt: r.updated_at || r.created_at,
               fromApi: true,
             }));
             renderReports();
@@ -139,7 +140,7 @@
             <span class="ref-code">${r.referenceCode}</span>
             <h3>${r.title}</h3>
             <div class="report-meta">
-              ${r.environment} • ${r.category} • ${r.location} • Submitted ${r.createdAt}
+              ${r.environment} • ${r.category} • ${r.location} • Submitted ${r.createdAt} • Last updated ${r.updatedAt || r.createdAt}
               ${r.assignedTo ? ` • Assigned: ${r.assignedTo}` : ''}
             </div>
           </div>
@@ -180,7 +181,8 @@
         <p class="report-meta">
           Status: <strong>${report.status}</strong> •
           Environment: ${report.environment} •
-          Location: ${report.location}
+          Location: ${report.location} •
+          Last updated: <strong>${report.updatedAt || report.createdAt}</strong>
         </p>
         ${
           report.photoPath

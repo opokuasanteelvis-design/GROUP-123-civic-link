@@ -126,13 +126,21 @@ router.post('/', requireAuth, upload.single('photo'), async (req, res, next) => 
 
 router.get('/mine', requireAuth, async (req, res, next) => {
   try {
+    const conditions = ['r.reporter_id = ?'];
+    const params = [req.user.id];
+
+    if (req.query.reference_code) {
+      conditions.push('r.reference_code LIKE ?');
+      params.push(`%${String(req.query.reference_code).trim()}%`);
+    }
+
     const reports = await db.query(
       `SELECT r.*, a.full_name AS assignee_name
        FROM reports r
        LEFT JOIN users a ON a.id = r.assigned_to
-       WHERE r.reporter_id = ?
-       ORDER BY r.created_at DESC, r.id DESC`,
-      [req.user.id]
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY r.updated_at DESC, r.id DESC`,
+      params
     );
     return res.json({ reports });
   } catch (err) {

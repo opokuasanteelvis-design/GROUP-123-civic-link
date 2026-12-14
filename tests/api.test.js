@@ -158,12 +158,23 @@ describe('CivicLink API Automated Tests', () => {
     assert.match(res.body.error, /Title is required/i);
   });
 
-  it('TC-03: prevents another reporter from viewing a private report', async () => {
+  it('TC-03: prevents another reporter from viewing a private report or its status history', async () => {
     const res = await request(app)
       .get(`/api/reports/${createdReportId}`)
       .set('Authorization', `Bearer ${reporter2Token}`);
-
     assert.equal(res.status, 403);
+
+    const histRes = await request(app)
+      .get(`/api/reports/${createdReportId}/history`)
+      .set('Authorization', `Bearer ${reporter2Token}`);
+    assert.equal(histRes.status, 403);
+
+    const mineRes = await request(app)
+      .get('/api/reports/mine?reference_code=CL-')
+      .set('Authorization', `Bearer ${reporter1Token}`);
+    assert.equal(mineRes.status, 200);
+    assert.ok(mineRes.body.reports.length >= 1);
+    assert.ok(mineRes.body.reports[0].updated_at);
   });
 
   it('TC-04: prevents a reporter from calling admin status-update endpoint', async () => {
