@@ -299,6 +299,15 @@
             if (!res) return;
             await loadAdminDashboard();
             await openAdminModal(report.id);
+            const updatedMsg = document.getElementById('upd-msg');
+            if (updatedMsg && res.sms) {
+              updatedMsg.className = 'alert alert-success';
+              updatedMsg.textContent = res.sms.simulated
+                ? `Status saved. SMS Notification: Simulated locally (${res.sms.reason || 'mock mode'}).`
+                : res.sms.delivered
+                  ? "Status saved. SMS Notification: Sent via Africa's Talking Sandbox."
+                  : `Status saved. SMS Notification failed (${res.sms.error}), report update preserved.`;
+            }
           } catch (err) {
             msg.className = 'alert alert-error';
             msg.textContent = err.message;

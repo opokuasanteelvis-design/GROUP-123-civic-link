@@ -139,6 +139,7 @@ describe('CivicLink API Automated Tests', () => {
     assert.equal(res.body.report.status, 'Submitted');
     assert.notEqual(res.body.report.reporter_id, adminUserId);
     assert.equal(res.body.sms.delivered, true);
+    assert.equal(res.body.sms.simulated, true);
     assert.equal(res.body.sms.mode, 'mock');
     createdReportId = res.body.report.id;
   });
@@ -204,12 +205,70 @@ describe('CivicLink API Automated Tests', () => {
     assert.equal(res.body.history[1].new_status, 'In Progress');
   });
 
-  it('TC-08: preserves saved report when HTTP SMS sandbox fails or is unreachable', async () => {
-    const originalProvider = process.env.SMS_PROVIDER;
-    const originalUrl = process.env.SMS_SANDBOX_URL;
+  it("TC-07b: sends form-urlencoded request with apiKey header to Africa's Talking sandbox when configured", async () => {
+    const http = require('node:http');
+    let capturedHeaders = null;
+    let capturedBody = '';
+
+    const stubServer = http.createServer((req, res) => {
+      capturedHeaders = req.headers;
+      req.on('data', (chunk) => {
+        capturedBody += chunk.toString();
+      });
+      req.on('end', () => {
+        res.writeHead(201, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            SMSMessageData: {
+              Message: 'Sent to 1/1 Total Cost: NGN 0.00',
+              Recipients: [{ statusCode: 101, number: '+233200000010', status: 'Success' }],
+            },
+          })
+        );
+      });
+    });
+
+    await new Promise((resolve) => stubServer.listen(0, '127.0.0.1', resolve));
+    const { port } = stubServer.address();
+
     const config = require('../backend/src/config');
-    config.sms.provider = 'http';
-    config.sms.sandboxUrl = 'http://127.0.0.1:59999/unreachable';
+    const prev = { ...config.sms };
+    config.sms.provider = 'africastalking';
+    config.sms.atUsername = 'sandbox';
+    config.sms.atApiKey = 'test-at-sandbox-key';
+    config.sms.atSandboxUrl = `http://127.0.0.1:${port}/version1/messaging`;
+
+    try {
+      const res = await request(app)
+        .post('/api/reports')
+        .set('Authorization', `Bearer ${reporter1Token}`)
+        .send({
+          category: 'Streetlight / Lighting',
+          title: 'Broken lamp at Gate 2',
+          description: 'Lamp post near Gate 2 is completely out.',
+          environment: 'Campus',
+        });
+
+      assert.equal(res.status, 201);
+      assert.equal(res.body.sms.delivered, true);
+      assert.equal(res.body.sms.simulated, false);
+      assert.equal(res.body.sms.mode, 'africastalking-sandbox');
+      assert.equal(capturedHeaders.apikey, 'test-at-sandbox-key');
+      assert.match(capturedBody, /username=sandbox/);
+      assert.match(capturedBody, /to=%2B233200000010/);
+    } finally {
+      Object.assign(config.sms, prev);
+      await new Promise((resolve) => stubServer.close(resolve));
+    }
+  });
+
+  it("TC-08: preserves saved report when Africa's Talking sandbox fails or is unreachable", async () => {
+    const config = require('../backend/src/config');
+    const prev = { ...config.sms };
+    config.sms.provider = 'africastalking';
+    config.sms.atUsername = 'sandbox';
+    config.sms.atApiKey = 'test-at-sandbox-key';
+    config.sms.atSandboxUrl = 'http://127.0.0.1:59999/unreachable';
 
     const res = await request(app)
       .post('/api/reports')
@@ -221,11 +280,11 @@ describe('CivicLink API Automated Tests', () => {
         environment: 'Campus',
       });
 
-    config.sms.provider = originalProvider || 'mock';
-    config.sms.sandboxUrl = originalUrl || '';
+    Object.assign(config.sms, prev);
 
     assert.equal(res.status, 201);
     assert.ok(res.body.report.id);
     assert.equal(res.body.sms.delivered, false);
+    assert.equal(res.body.sms.simulated, false);
   });
 });

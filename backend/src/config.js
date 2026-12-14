@@ -23,9 +23,12 @@ const config = {
   },
   sms: {
     provider: (process.env.SMS_PROVIDER || 'mock').toLowerCase(),
-    sandboxUrl: process.env.SMS_SANDBOX_URL || '',
-    apiKey: process.env.SMS_API_KEY || '',
-    senderId: process.env.SMS_SENDER_ID || 'CivicLink',
+    atUsername: process.env.AT_USERNAME || 'sandbox',
+    atApiKey: process.env.AT_API_KEY || '',
+    atSandboxUrl:
+      process.env.AT_SANDBOX_URL ||
+      'https://api.sandbox.africastalking.com/version1/messaging',
+    atSenderId: process.env.AT_SENDER_ID || '',
   },
 };
 

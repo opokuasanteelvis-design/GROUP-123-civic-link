@@ -184,7 +184,14 @@
 
         document.getElementById('submit-form').reset();
         document.getElementById('photo-preview-name').textContent = 'No image selected.';
-        okEl.innerHTML = `Report submitted successfully! Your reference code is <strong>${data.report.reference_code}</strong>. <a href="my-reports.html">Track it in My Reports</a>.`;
+        const smsNote = data.sms
+          ? data.sms.simulated
+            ? `SMS Notification: Simulated locally (${data.sms.reason || 'mock mode'}).`
+            : data.sms.delivered
+              ? `SMS Notification: Sent via Africa's Talking Sandbox.`
+              : `SMS Notification failed (${data.sms.error}), but your report was saved.`
+          : '';
+        okEl.innerHTML = `Report submitted successfully! Your reference code is <strong>${data.report.reference_code}</strong>. ${smsNote} <a href="my-reports.html">Track it in My Reports</a>.`;
         okEl.classList.remove('hidden');
       } catch (err) {
         errEl.textContent = err.message;
