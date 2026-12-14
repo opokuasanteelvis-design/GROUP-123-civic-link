@@ -56,6 +56,66 @@ describe('CivicLink API Automated Tests', () => {
     await db.closeDb();
   });
 
+  it('AUTH-01: registers user with hashed password, ignores client role escalation, and prevents duplicate emails', async () => {
+    const email = 'auth.test@civiclink.edu';
+    const rawPassword = 'SecurePassword123!';
+
+    const regRes = await request(app).post('/api/auth/register').send({
+      full_name: 'Yaw Mensah',
+      email,
+      phone: '+233200000099',
+      password: rawPassword,
+      role: 'admin', // Must be ignored by server
+    });
+
+    assert.equal(regRes.status, 201);
+    assert.equal(regRes.body.user.role, 'reporter');
+    assert.equal(regRes.body.user.phone, '+233200000099');
+    assert.ok(regRes.body.token);
+
+    // Verify password is stored as a bcrypt hash, never plaintext
+    const rows = await db.query('SELECT password_hash, role FROM users WHERE email = ?', [email]);
+    assert.equal(rows.length, 1);
+    assert.notEqual(rows[0].password_hash, rawPassword);
+    assert.match(rows[0].password_hash, /^\$2[aby]\$/);
+    assert.equal(rows[0].role, 'reporter');
+
+    // Duplicate email must be rejected
+    const dupRes = await request(app).post('/api/auth/register').send({
+      full_name: 'Yaw Duplicate',
+      email,
+      password: rawPassword,
+    });
+    assert.equal(dupRes.status, 409);
+  });
+
+  it('AUTH-02: logs in valid reporter/admin, rejects wrong password, and enforces protected/admin routes', async () => {
+    const badLogin = await request(app).post('/api/auth/login').send({
+      email: 'ama.mensah@civiclink.edu',
+      password: 'WrongPassword!',
+    });
+    assert.equal(badLogin.status, 401);
+
+    const meUnauth = await request(app).get('/api/auth/me');
+    assert.equal(meUnauth.status, 401);
+
+    const meReporter = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${reporter1Token}`);
+    assert.equal(meReporter.status, 200);
+    assert.equal(meReporter.body.user.role, 'reporter');
+
+    const adminQueueAsReporter = await request(app)
+      .get('/api/admin/reports')
+      .set('Authorization', `Bearer ${reporter1Token}`);
+    assert.equal(adminQueueAsReporter.status, 403);
+
+    const adminQueueAsAdmin = await request(app)
+      .get('/api/admin/reports')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(adminQueueAsAdmin.status, 200);
+  });
+
   it('TC-10: rejects unauthenticated access to protected report endpoints', async () => {
     const res = await request(app).get('/api/reports/mine');
     assert.equal(res.status, 401);

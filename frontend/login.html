@@ -62,11 +62,39 @@
   <script>
     CivicLinkNav.initNav('login');
 
-    document.getElementById('login-form').addEventListener('submit', (e) => {
-      e.preventDefault();
+    async function loginWithCredentials(email, password) {
       const errEl = document.getElementById('login-error');
       errEl.classList.add('hidden');
 
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Sign in failed.');
+        }
+
+        localStorage.setItem('civiclink_token', data.token);
+        CivicLinkMock.setCurrentUser({
+          name: data.user.full_name,
+          email: data.user.email,
+          role: data.user.role,
+        });
+
+        window.location.href =
+          data.user.role === 'admin' ? 'admin-dashboard.html' : 'dashboard.html';
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
       const email = document.getElementById('login-email').value.trim().toLowerCase();
       const password = document.getElementById('login-password').value;
 
@@ -76,32 +104,15 @@
         return;
       }
 
-      const isAdmin = email.includes('admin');
-      CivicLinkMock.setCurrentUser({
-        name: isAdmin ? 'Campus Admin' : 'Ama Mensah',
-        email,
-        role: isAdmin ? 'admin' : 'reporter',
-      });
-
-      window.location.href = isAdmin ? 'admin-dashboard.html' : 'dashboard.html';
+      loginWithCredentials(email, password);
     });
 
     document.getElementById('demo-reporter').addEventListener('click', () => {
-      CivicLinkMock.setCurrentUser({
-        name: 'Ama Mensah',
-        email: 'ama.mensah@civiclink.edu',
-        role: 'reporter',
-      });
-      window.location.href = 'dashboard.html';
+      loginWithCredentials('ama.mensah@civiclink.edu', 'ReporterPass123!');
     });
 
     document.getElementById('demo-admin').addEventListener('click', () => {
-      CivicLinkMock.setCurrentUser({
-        name: 'Campus Admin',
-        email: 'admin@civiclink.edu',
-        role: 'admin',
-      });
-      window.location.href = 'admin-dashboard.html';
+      loginWithCredentials('admin@civiclink.edu', 'AdminPass123!');
     });
   </script>
 </body>

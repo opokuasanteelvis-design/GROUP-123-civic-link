@@ -30,8 +30,8 @@
             </label>
 
             <label class="field">
-              Phone number (optional, for SMS updates)
-              <input id="reg-phone" type="tel" placeholder="+233 20 000 0000" />
+              Phone number
+              <input id="reg-phone" type="tel" required placeholder="+233 20 000 0000" />
             </label>
 
             <label class="field">
@@ -65,7 +65,7 @@
   <script>
     CivicLinkNav.initNav('register');
 
-    document.getElementById('register-form').addEventListener('submit', (e) => {
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('reg-error');
       const okEl = document.getElementById('reg-success');
@@ -74,6 +74,7 @@
 
       const name = document.getElementById('reg-name').value.trim();
       const email = document.getElementById('reg-email').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
       const password = document.getElementById('reg-password').value;
       const confirm = document.getElementById('reg-confirm').value;
 
@@ -84,6 +85,11 @@
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         errEl.textContent = 'Please enter a valid email address.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!phone) {
+        errEl.textContent = 'Please enter your phone number.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -98,12 +104,38 @@
         return;
       }
 
-      CivicLinkMock.setCurrentUser({ name, email, role: 'reporter' });
-      okEl.textContent = `Welcome, ${name}! Sample account created. Redirecting to User Dashboard...`;
-      okEl.classList.remove('hidden');
-      setTimeout(() => {
-        window.location.href = 'dashboard.html';
-      }, 900);
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: name,
+            email,
+            phone,
+            password,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Registration failed.');
+        }
+
+        localStorage.setItem('civiclink_token', data.token);
+        CivicLinkMock.setCurrentUser({
+          name: data.user.full_name,
+          email: data.user.email,
+          role: data.user.role,
+        });
+
+        okEl.textContent = `Welcome, ${data.user.full_name}! Account created. Redirecting to User Dashboard...`;
+        okEl.classList.remove('hidden');
+        setTimeout(() => {
+          window.location.href = 'dashboard.html';
+        }, 700);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
     });
   </script>
 </body>
