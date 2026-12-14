@@ -133,19 +133,20 @@
       }
 
       filtered.forEach((r) => {
+        const esc = CivicLinkNav.escapeHtml;
         const card = document.createElement('div');
         card.className = 'report-card';
         card.innerHTML = `
           <div>
-            <span class="ref-code">${r.referenceCode}</span>
-            <h3>${r.title}</h3>
+            <span class="ref-code">${esc(r.referenceCode)}</span>
+            <h3>${esc(r.title)}</h3>
             <div class="report-meta">
-              ${r.environment} • ${r.category} • ${r.location} • Submitted ${r.createdAt} • Last updated ${r.updatedAt || r.createdAt}
-              ${r.assignedTo ? ` • Assigned: ${r.assignedTo}` : ''}
+              ${esc(r.environment)} • ${esc(r.category)} • ${esc(r.location)} • Submitted ${esc(r.createdAt)} • Last updated ${esc(r.updatedAt || r.createdAt)}
+              ${r.assignedTo ? ` • Assigned: ${esc(r.assignedTo)}` : ''}
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
-            <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${r.status}</span>
+            <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${esc(r.status)}</span>
             <button class="btn btn-outline btn-sm" type="button">View History</button>
           </div>
         `;
@@ -176,17 +177,18 @@
         }
       }
 
+      const esc = CivicLinkNav.escapeHtml;
       document.getElementById('modal-body').innerHTML = `
-        <p>${report.description}</p>
+        <p>${esc(report.description)}</p>
         <p class="report-meta">
-          Status: <strong>${report.status}</strong> •
-          Environment: ${report.environment} •
-          Location: ${report.location} •
-          Last updated: <strong>${report.updatedAt || report.createdAt}</strong>
+          Status: <strong>${esc(report.status)}</strong> •
+          Environment: ${esc(report.environment)} •
+          Location: ${esc(report.location)} •
+          Last updated: <strong>${esc(report.updatedAt || report.createdAt)}</strong>
         </p>
         ${
           report.photoPath
-            ? `<img src="${report.photoPath}" alt="Uploaded report photo" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border);margin-top:8px;" />`
+            ? `<img src="${esc(report.photoPath)}" alt="Uploaded report photo" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border);margin-top:8px;" />`
             : ''
         }
         <h3 style="margin:18px 0 8px;">Status History</h3>
@@ -194,7 +196,7 @@
           ${history
             .map((h) => {
               const step = h.oldStatus ? `${h.oldStatus} → ${h.newStatus}` : h.newStatus;
-              return `<li><strong>${step}</strong> — ${h.note} <span class="form-hint">(${h.changedBy}, ${h.changedAt})</span></li>`;
+              return `<li><strong>${esc(step)}</strong> — ${esc(h.note)} <span class="form-hint">(${esc(h.changedBy)}, ${esc(h.changedAt)})</span></li>`;
             })
             .join('')}
         </ul>

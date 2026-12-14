@@ -37,4 +37,18 @@ Iterative and Incremental (Agile Scrum-inspired weekly sprints) - see [docs/02-p
 | [docs/04-uml](docs/04-uml) | UML diagrams |
 
 ## How to run
-<Fill in from Week 6, when the first working increment exists.>
+1. Install backend dependencies:
+   ```bash
+   cd backend
+   npm install
+   ```
+2. Copy `.env.example` to `.env` in the project root. Keep `DB_DRIVER=sqlite` for zero-config local testing, or set `DB_DRIVER=mysql` and run `database/schema.sql` and `database/seed-example.sql` in MySQL 8.0+.
+3. Start the server:
+   ```bash
+   npm start
+   ```
+   Open `http://localhost:3000` in your browser.
+4. Run the automated Jest + Supertest suite:
+   ```bash
+   npm test
+   ```

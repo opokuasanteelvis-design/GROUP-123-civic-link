@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test ../tests/api.test.js"
+    "test": "jest --runInBand"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -17,6 +17,7 @@
     "mysql2": "^3.12.0"
   },
   "devDependencies": {
+    "jest": "^30.5.2",
     "supertest": "^7.0.0"
   }
 }

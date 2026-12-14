@@ -1,11 +1,10 @@
 const path = require('node:path');
-const { describe, it, before, after } = require('node:test');
-const assert = require('node:assert/strict');
+const http = require('node:http');
 const request = require(require.resolve('supertest', {
   paths: [path.resolve(__dirname, '../backend/node_modules')],
 }));
 
-// Configure isolated in-memory SQLite database for automated tests
+// Configure isolated in-memory SQLite database for automated Jest + Supertest runs
 process.env.NODE_ENV = 'test';
 process.env.DB_DRIVER = 'sqlite';
 process.env.SQLITE_PATH = ':memory:';
@@ -15,14 +14,14 @@ const db = require('../backend/src/db');
 const { seedDemoData } = require('../backend/src/seed');
 const app = require('../backend/src/app');
 
-describe('CivicLink API Automated Tests', () => {
+describe('CivicLink API Automated Tests (Jest + Supertest)', () => {
   let reporter1Token = '';
   let reporter2Token = '';
   let adminToken = '';
   let adminUserId = null;
   let createdReportId = null;
 
-  before(async () => {
+  beforeAll(async () => {
     await db.initDb();
     await seedDemoData();
 
@@ -30,7 +29,7 @@ describe('CivicLink API Automated Tests', () => {
       email: 'admin@civiclink.edu',
       password: 'AdminPass123!',
     });
-    assert.equal(adminLogin.status, 200);
+    expect(adminLogin.status).toBe(200);
     adminToken = adminLogin.body.token;
     adminUserId = adminLogin.body.user.id;
 
@@ -40,7 +39,7 @@ describe('CivicLink API Automated Tests', () => {
       phone: '+233200000010',
       password: 'Password123!',
     });
-    assert.equal(r1.status, 201);
+    expect(r1.status).toBe(201);
     reporter1Token = r1.body.token;
 
     const r2 = await request(app).post('/api/auth/register').send({
@@ -48,15 +47,15 @@ describe('CivicLink API Automated Tests', () => {
       email: 'esi.test@civiclink.edu',
       password: 'Password123!',
     });
-    assert.equal(r2.status, 201);
+    expect(r2.status).toBe(201);
     reporter2Token = r2.body.token;
   });
 
-  after(async () => {
+  afterAll(async () => {
     await db.closeDb();
   });
 
-  it('AUTH-01: registers user with hashed password, ignores client role escalation, and prevents duplicate emails', async () => {
+  test('AUTH-01: registers user with bcrypt hash, ignores client role escalation, and prevents duplicate emails', async () => {
     const email = 'auth.test@civiclink.edu';
     const rawPassword = 'SecurePassword123!';
 
@@ -65,63 +64,61 @@ describe('CivicLink API Automated Tests', () => {
       email,
       phone: '+233200000099',
       password: rawPassword,
-      role: 'admin', // Must be ignored by server
+      role: 'admin',
     });
 
-    assert.equal(regRes.status, 201);
-    assert.equal(regRes.body.user.role, 'reporter');
-    assert.equal(regRes.body.user.phone, '+233200000099');
-    assert.ok(regRes.body.token);
+    expect(regRes.status).toBe(201);
+    expect(regRes.body.user.role).toBe('reporter');
+    expect(regRes.body.user.phone).toBe('+233200000099');
+    expect(regRes.body.token).toBeTruthy();
 
-    // Verify password is stored as a bcrypt hash, never plaintext
     const rows = await db.query('SELECT password_hash, role FROM users WHERE email = ?', [email]);
-    assert.equal(rows.length, 1);
-    assert.notEqual(rows[0].password_hash, rawPassword);
-    assert.match(rows[0].password_hash, /^\$2[aby]\$/);
-    assert.equal(rows[0].role, 'reporter');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].password_hash).not.toBe(rawPassword);
+    expect(rows[0].password_hash).toMatch(/^\$2[aby]\$/);
+    expect(rows[0].role).toBe('reporter');
 
-    // Duplicate email must be rejected
     const dupRes = await request(app).post('/api/auth/register').send({
       full_name: 'Yaw Duplicate',
       email,
       password: rawPassword,
     });
-    assert.equal(dupRes.status, 409);
+    expect(dupRes.status).toBe(409);
   });
 
-  it('AUTH-02: logs in valid reporter/admin, rejects wrong password, and enforces protected/admin routes', async () => {
+  test('AUTH-02: logs in valid reporter/admin, rejects wrong password, and enforces protected/admin routes', async () => {
     const badLogin = await request(app).post('/api/auth/login').send({
       email: 'ama.mensah@civiclink.edu',
       password: 'WrongPassword!',
     });
-    assert.equal(badLogin.status, 401);
+    expect(badLogin.status).toBe(401);
 
     const meUnauth = await request(app).get('/api/auth/me');
-    assert.equal(meUnauth.status, 401);
+    expect(meUnauth.status).toBe(401);
 
     const meReporter = await request(app)
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${reporter1Token}`);
-    assert.equal(meReporter.status, 200);
-    assert.equal(meReporter.body.user.role, 'reporter');
+    expect(meReporter.status).toBe(200);
+    expect(meReporter.body.user.role).toBe('reporter');
 
     const adminQueueAsReporter = await request(app)
       .get('/api/admin/reports')
       .set('Authorization', `Bearer ${reporter1Token}`);
-    assert.equal(adminQueueAsReporter.status, 403);
+    expect(adminQueueAsReporter.status).toBe(403);
 
     const adminQueueAsAdmin = await request(app)
       .get('/api/admin/reports')
       .set('Authorization', `Bearer ${adminToken}`);
-    assert.equal(adminQueueAsAdmin.status, 200);
+    expect(adminQueueAsAdmin.status).toBe(200);
   });
 
-  it('TC-10: rejects unauthenticated access to protected report endpoints', async () => {
+  test('TC-10: rejects unauthenticated access to protected report endpoints', async () => {
     const res = await request(app).get('/api/reports/mine');
-    assert.equal(res.status, 401);
+    expect(res.status).toBe(401);
   });
 
-  it('TC-01 & TC-07: creates a report with valid fields, generates reference code, and triggers SMS sandbox', async () => {
+  test('TC-01 & TC-07: creates report, ignores spoofed reporter_id, generates reference code, and triggers simulated SMS', async () => {
     const res = await request(app)
       .post('/api/reports')
       .set('Authorization', `Bearer ${reporter1Token}`)
@@ -131,20 +128,20 @@ describe('CivicLink API Automated Tests', () => {
         description: 'Water is pooling on the pavement near the main library entrance.',
         environment: 'Campus',
         location_text: 'Main Library Entrance',
-        reporter_id: adminUserId, // Attempt to spoof another user; must be ignored
+        reporter_id: adminUserId,
       });
 
-    assert.equal(res.status, 201);
-    assert.match(res.body.report.reference_code, /^CL-\d{4}-[A-F0-9]{6}$/);
-    assert.equal(res.body.report.status, 'Submitted');
-    assert.notEqual(res.body.report.reporter_id, adminUserId);
-    assert.equal(res.body.sms.delivered, true);
-    assert.equal(res.body.sms.simulated, true);
-    assert.equal(res.body.sms.mode, 'mock');
+    expect(res.status).toBe(201);
+    expect(res.body.report.reference_code).toMatch(/^CL-\d{4}-[A-F0-9]{6}$/);
+    expect(res.body.report.status).toBe('Submitted');
+    expect(res.body.report.reporter_id).not.toBe(adminUserId);
+    expect(res.body.sms.delivered).toBe(true);
+    expect(res.body.sms.simulated).toBe(true);
+    expect(res.body.sms.mode).toBe('mock');
     createdReportId = res.body.report.id;
   });
 
-  it('TC-02: rejects report submission when title is blank', async () => {
+  test('TC-02: rejects report submission when title is blank', async () => {
     const res = await request(app)
       .post('/api/reports')
       .set('Authorization', `Bearer ${reporter1Token}`)
@@ -155,39 +152,45 @@ describe('CivicLink API Automated Tests', () => {
         environment: 'Community',
       });
 
-    assert.equal(res.status, 400);
-    assert.match(res.body.error, /Title is required/i);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Title is required/i);
   });
 
-  it('TC-03: prevents another reporter from viewing a private report or its status history', async () => {
+  test('TC-03: prevents another reporter from viewing a private report or its status history', async () => {
     const res = await request(app)
       .get(`/api/reports/${createdReportId}`)
       .set('Authorization', `Bearer ${reporter2Token}`);
-    assert.equal(res.status, 403);
+    expect(res.status).toBe(403);
 
     const histRes = await request(app)
       .get(`/api/reports/${createdReportId}/history`)
       .set('Authorization', `Bearer ${reporter2Token}`);
-    assert.equal(histRes.status, 403);
+    expect(histRes.status).toBe(403);
 
     const mineRes = await request(app)
       .get('/api/reports/mine?reference_code=CL-')
       .set('Authorization', `Bearer ${reporter1Token}`);
-    assert.equal(mineRes.status, 200);
-    assert.ok(mineRes.body.reports.length >= 1);
-    assert.ok(mineRes.body.reports[0].updated_at);
+    expect(mineRes.status).toBe(200);
+    expect(mineRes.body.reports.length).toBeGreaterThanOrEqual(1);
+    expect(mineRes.body.reports[0].updated_at).toBeTruthy();
   });
 
-  it('TC-04: prevents a reporter from calling admin status-update endpoint', async () => {
+  test('TC-04: prevents a reporter from calling admin status-update endpoint', async () => {
     const res = await request(app)
       .patch(`/api/admin/reports/${createdReportId}`)
       .set('Authorization', `Bearer ${reporter1Token}`)
       .send({ status: 'Resolved' });
 
-    assert.equal(res.status, 403);
+    expect(res.status).toBe(403);
   });
 
-  it('TC-05 & TC-06: allows admin to assign report, update status, and record status history', async () => {
+  test('TC-05 & TC-06: allows admin to assign report, update status, and record status_history (and requires note on Reject)', async () => {
+    const rejectWithoutNote = await request(app)
+      .patch(`/api/admin/reports/${createdReportId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'Rejected' });
+    expect(rejectWithoutNote.status).toBe(400);
+
     const res = await request(app)
       .patch(`/api/admin/reports/${createdReportId}`)
       .set('Authorization', `Bearer ${adminToken}`)
@@ -197,16 +200,15 @@ describe('CivicLink API Automated Tests', () => {
         note: 'Plumbing team dispatched.',
       });
 
-    assert.equal(res.status, 200);
-    assert.equal(res.body.report.status, 'In Progress');
-    assert.equal(res.body.report.assigned_to, adminUserId);
-    assert.equal(res.body.history.length, 2);
-    assert.equal(res.body.history[1].old_status, 'Submitted');
-    assert.equal(res.body.history[1].new_status, 'In Progress');
+    expect(res.status).toBe(200);
+    expect(res.body.report.status).toBe('In Progress');
+    expect(res.body.report.assigned_to).toBe(adminUserId);
+    expect(res.body.history).toHaveLength(2);
+    expect(res.body.history[1].old_status).toBe('Submitted');
+    expect(res.body.history[1].new_status).toBe('In Progress');
   });
 
-  it("TC-07b: sends form-urlencoded request with apiKey header to Africa's Talking sandbox when configured", async () => {
-    const http = require('node:http');
+  test("TC-07b: sends form-urlencoded request with apiKey header to Africa's Talking sandbox when configured", async () => {
     let capturedHeaders = null;
     let capturedBody = '';
 
@@ -249,20 +251,20 @@ describe('CivicLink API Automated Tests', () => {
           environment: 'Campus',
         });
 
-      assert.equal(res.status, 201);
-      assert.equal(res.body.sms.delivered, true);
-      assert.equal(res.body.sms.simulated, false);
-      assert.equal(res.body.sms.mode, 'africastalking-sandbox');
-      assert.equal(capturedHeaders.apikey, 'test-at-sandbox-key');
-      assert.match(capturedBody, /username=sandbox/);
-      assert.match(capturedBody, /to=%2B233200000010/);
+      expect(res.status).toBe(201);
+      expect(res.body.sms.delivered).toBe(true);
+      expect(res.body.sms.simulated).toBe(false);
+      expect(res.body.sms.mode).toBe('africastalking-sandbox');
+      expect(capturedHeaders.apikey).toBe('test-at-sandbox-key');
+      expect(capturedBody).toMatch(/username=sandbox/);
+      expect(capturedBody).toMatch(/to=%2B233200000010/);
     } finally {
       Object.assign(config.sms, prev);
       await new Promise((resolve) => stubServer.close(resolve));
     }
   });
 
-  it("TC-08: preserves saved report when Africa's Talking sandbox fails or is unreachable", async () => {
+  test("TC-08: preserves saved report when Africa's Talking sandbox fails or is unreachable", async () => {
     const config = require('../backend/src/config');
     const prev = { ...config.sms };
     config.sms.provider = 'africastalking';
@@ -282,9 +284,9 @@ describe('CivicLink API Automated Tests', () => {
 
     Object.assign(config.sms, prev);
 
-    assert.equal(res.status, 201);
-    assert.ok(res.body.report.id);
-    assert.equal(res.body.sms.delivered, false);
-    assert.equal(res.body.sms.simulated, false);
+    expect(res.status).toBe(201);
+    expect(res.body.report.id).toBeTruthy();
+    expect(res.body.sms.delivered).toBe(false);
+    expect(res.body.sms.simulated).toBe(false);
   });
 });

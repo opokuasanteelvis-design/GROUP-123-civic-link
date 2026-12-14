@@ -111,16 +111,17 @@
         listEl.innerHTML = '<p class="form-hint">No reports yet. Submit your first report to see it here.</p>';
       } else {
         myReports.slice(0, 3).forEach((r) => {
+          const esc = CivicLinkNav.escapeHtml;
           const card = document.createElement('div');
           card.className = 'report-card';
           card.innerHTML = `
             <div>
-              <span class="ref-code">${r.referenceCode}</span>
-              <h3>${r.title}</h3>
-              <div class="report-meta">${r.environment} • ${r.category} • ${r.location} • ${r.createdAt}</div>
+              <span class="ref-code">${esc(r.referenceCode)}</span>
+              <h3>${esc(r.title)}</h3>
+              <div class="report-meta">${esc(r.environment)} • ${esc(r.category)} • ${esc(r.location)} • ${esc(r.createdAt)}</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;">
-              <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${r.status}</span>
+              <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${esc(r.status)}</span>
               <a class="btn btn-outline btn-sm" href="my-reports.html">Details</a>
             </div>
           `;
