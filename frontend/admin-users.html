@@ -9,16 +9,14 @@
 <body>
   <header id="site-header" class="site-header"></header>
 
-  <div class="app-shell">
-    <aside id="app-sidebar" class="app-sidebar" aria-label="Admin Navigation"></aside>
-
-    <main class="app-main">
+  <main class="page-main">
+    <div class="container">
       <div class="page-header">
         <div>
           <h1>Registered Users</h1>
-          <p>Reporter and administrator accounts in CivicLink.</p>
+          <p>View reporter and administrator accounts in CivicLink.</p>
         </div>
-        <a class="btn btn-outline btn-sm" href="admin-dashboard.html">← Admin Dashboard</a>
+        <a class="btn btn-outline" href="admin-dashboard.html">Back to Admin Dashboard</a>
       </div>
 
       <p id="users-error" class="alert alert-error hidden" role="alert" style="margin-bottom: 20px;"></p>
@@ -32,7 +30,8 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>User</th>
+                <th>ID</th>
+                <th>Full Name</th>
                 <th>Email</th>
                 <th>Phone</th>
                 <th>Role</th>
@@ -43,18 +42,19 @@
           </table>
         </div>
       </section>
-    </main>
-  </div>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
 
   <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
-    CivicLinkNav.initNav('users', { mode: 'admin' });
+    CivicLinkNav.initNav('users');
 
     async function loadUsers() {
       const auth = await CivicLinkApi.requireAuth('admin');
       if (!auth) return;
-      CivicLinkNav.initNav('users', { mode: 'admin' });
 
       const errEl = document.getElementById('users-error');
       const loading = document.getElementById('users-loading');
@@ -73,25 +73,18 @@
         const tbody = document.getElementById('users-body');
         const esc = CivicLinkNav.escapeHtml;
         tbody.innerHTML = users
-          .map((u) => {
-            const avatar = u.profile_photo
-              ? `<img class="nav-avatar" src="${esc(u.profile_photo)}" alt="" />`
-              : `<span class="nav-avatar">${esc((u.full_name || 'U').charAt(0).toUpperCase())}</span>`;
-            return `
-              <tr>
-                <td>
-                  <div style="display:inline-flex;align-items:center;gap:10px;">
-                    ${avatar}
-                    <strong>${esc(u.full_name)}</strong>
-                  </div>
-                </td>
-                <td>${esc(u.email)}</td>
-                <td>${esc(u.phone || '—')}</td>
-                <td><span class="badge ${u.role === 'admin' ? 'badge-assigned' : 'badge-resolved'}">${esc(u.role)}</span></td>
-                <td>${esc(CivicLinkApi.formatDate(u.created_at))}</td>
-              </tr>
-            `;
-          })
+          .map(
+            (u) => `
+            <tr>
+              <td>#${u.id}</td>
+              <td><strong>${esc(u.full_name)}</strong></td>
+              <td>${esc(u.email)}</td>
+              <td>${esc(u.phone || '—')}</td>
+              <td><span class="badge ${u.role === 'admin' ? 'badge-assigned' : 'badge-submitted'}">${esc(u.role)}</span></td>
+              <td>${esc(CivicLinkApi.formatDate(u.created_at))}</td>
+            </tr>
+          `
+          )
           .join('');
       } catch (err) {
         loading.classList.add('hidden');

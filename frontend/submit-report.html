@@ -3,161 +3,107 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Report a Problem — CivicLink</title>
+  <title>Submit Report — CivicLink</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header id="site-header" class="site-header"></header>
 
-  <div class="app-shell">
-    <aside id="app-sidebar" class="app-sidebar" aria-label="User Navigation"></aside>
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <h1>Submit a Problem Report</h1>
+          <p>Provide clear details so administrators can review and assign the issue.</p>
+        </div>
+        <a class="btn btn-outline" href="my-reports.html">My Reports</a>
+      </div>
 
-    <main class="app-main">
-      <!-- Panel 5: Submit a Problem -->
-      <section class="card">
-        <form id="submit-form" novalidate>
-          <div class="grid-2" style="align-items: start; gap: 28px;">
-            <!-- Left Form Fields -->
-            <div class="form-stack">
-              <h1 style="margin: 0 0 4px; font-size: 1.5rem;">Report a Problem</h1>
-
+      <div class="grid-2" style="align-items: start;">
+        <section class="card">
+          <form id="submit-form" class="form-stack" novalidate>
+            <div class="grid-2">
               <label class="field">
-                Category
-                <select id="rep-cat" required>
-                  <option value="">Select Category</option>
-                  <option value="Streetlight / Lighting">Electricity / Streetlight</option>
-                  <option value="Waste / Sanitation">Waste / Sanitation</option>
-                  <option value="Road / Pothole">Road / Pothole</option>
-                  <option value="Water / Leaking Pipe">Water / Leaking Pipe</option>
-                  <option value="Damaged Facility">Damaged Facility</option>
-                  <option value="Other">Other</option>
+                Campus or Community
+                <select id="rep-env" required>
+                  <option value="Campus">Campus</option>
+                  <option value="Community">Community</option>
                 </select>
               </label>
 
               <label class="field">
-                Title
-                <input id="rep-title" type="text" required minlength="3" maxlength="180" placeholder="Enter a short title" />
+                Report Category
+                <select id="rep-cat" required>
+                  <option value="">Select category...</option>
+                  <option value="Damaged Facility">Damaged Facility</option>
+                  <option value="Waste / Sanitation">Waste / Sanitation</option>
+                  <option value="Road / Pothole">Road / Pothole</option>
+                  <option value="Water / Leaking Pipe">Water / Leaking Pipe</option>
+                  <option value="Streetlight / Lighting">Streetlight / Lighting</option>
+                  <option value="Other">Other</option>
+                </select>
               </label>
-
-              <label class="field">
-                Description
-                <textarea id="rep-desc" rows="4" required minlength="5" placeholder="Describe the problem..."></textarea>
-              </label>
-
-              <div>
-                <div style="font-size: 0.87rem; font-weight: 600; margin-bottom: 4px;">Environment</div>
-                <div class="radio-row">
-                  <label class="radio-label">
-                    <input type="radio" name="environment" value="Campus" checked />
-                    <span>Campus</span>
-                  </label>
-                  <label class="radio-label">
-                    <input type="radio" name="environment" value="Community" />
-                    <span>Community</span>
-                  </label>
-                </div>
-              </div>
-
-              <label class="field">
-                Upload Photo <span class="form-hint" style="font-weight:400;">(Optional)</span>
-                <input id="rep-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
-                <span class="form-hint" id="photo-preview-name">No file chosen</span>
-              </label>
-
-              <p id="rep-error" class="alert alert-error hidden" role="alert"></p>
-              <div id="rep-success" class="alert alert-success hidden" role="status"></div>
-
-              <div style="display:flex;gap:10px;padding-top:4px;">
-                <button id="rep-submit" class="btn btn-blue" type="submit">Submit Report</button>
-                <a class="btn btn-outline" href="dashboard.html">Cancel</a>
-              </div>
             </div>
 
-            <!-- Right Location & Interactive Map Pin -->
-            <div class="form-stack">
-              <h2 style="margin: 4px 0 0; font-size: 1.12rem;">Select Location</h2>
-              <label class="field">
-                <input id="rep-location" type="text" maxlength="255" placeholder="Search location or building landmark..." aria-label="Location" />
-              </label>
+            <label class="field">
+              Report Title
+              <input id="rep-title" type="text" required minlength="3" maxlength="180" placeholder="Short summary of the issue" />
+            </label>
 
-              <div>
-                <div id="map-picker" class="map-picker" title="Click anywhere on the map to place pin">
-                  <!-- Crisp Campus/Community Street Map Graphic -->
-                  <svg viewBox="0 0 400 250" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="400" height="250" fill="#E9F5EC"/>
-                    <!-- Park / Green Zones -->
-                    <rect x="24" y="22" width="110" height="72" rx="10" fill="#C6EBC9"/>
-                    <rect x="260" y="140" width="116" height="84" rx="12" fill="#C6EBC9"/>
-                    <!-- Water / Stream -->
-                    <path d="M0 195 Q 120 170, 220 215 T 400 205" stroke="#BAE6FD" stroke-width="14" fill="none"/>
-                    <!-- Roads -->
-                    <g stroke="#FFFFFF" stroke-width="11" fill="none">
-                      <path d="M0 112 L400 96"/>
-                      <path d="M158 0 L176 250"/>
-                      <path d="M285 0 L250 250"/>
-                      <path d="M40 250 L350 20"/>
-                    </g>
-                    <!-- Campus Building Blocks -->
-                    <g fill="#CBD5E1">
-                      <rect x="186" y="34" width="54" height="36" rx="4"/>
-                      <rect x="74" y="132" width="62" height="34" rx="4"/>
-                      <rect x="192" y="130" width="46" height="44" rx="4"/>
-                    </g>
-                  </svg>
+            <label class="field">
+              Description
+              <textarea id="rep-desc" rows="4" required minlength="5" placeholder="Describe the problem, severity, and helpful context..."></textarea>
+            </label>
 
-                  <!-- Red Location Pin -->
-                  <div id="map-pin" class="map-pin-marker">
-                    <svg width="34" height="42" viewBox="0 0 24 30" fill="none">
-                      <path d="M12 29s10-9.2 10-17A10 10 0 1 0 2 12c0 7.8 10 17 10 17z" fill="#DC2626"/>
-                      <circle cx="12" cy="11.5" r="3.8" fill="#FFFFFF"/>
-                    </svg>
-                  </div>
-                </div>
-                <div id="coords-readout" class="form-hint" style="margin-top:6px;">
-                  Click on the map to drop a location pin (optional).
-                </div>
-              </div>
-            </div>
+            <label class="field">
+              Location
+              <input id="rep-location" type="text" maxlength="255" placeholder="e.g. Science Block East Walkway" />
+            </label>
+
+            <label class="field">
+              Optional Photo Upload (JPG, PNG, WEBP, GIF up to 3 MB)
+              <input id="rep-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+              <span class="form-hint" id="photo-preview-name">No image selected.</span>
+            </label>
+
+            <p id="rep-error" class="alert alert-error hidden" role="alert"></p>
+            <div id="rep-success" class="alert alert-success hidden" role="status"></div>
+
+            <button id="rep-submit" class="btn btn-teal" type="submit">Submit Report</button>
+          </form>
+        </section>
+
+        <aside class="card">
+          <h2 style="margin: 0 0 10px; font-size: 1.15rem; color: var(--navy);">Submission Guidelines</h2>
+          <ul style="padding-left: 18px; margin: 0 0 16px; color: var(--text-muted); font-size: 0.92rem;">
+            <li>Use CivicLink for <strong>non-emergency</strong> campus and community problems only.</li>
+            <li>Include a building name, street, or landmark in the location field.</li>
+            <li>A unique reference number (e.g. <code>CL-2026-XXXXXX</code>) is generated automatically.</li>
+            <li>Follow progress anytime on the <a href="my-reports.html">My Reports</a> page.</li>
+          </ul>
+          <div class="alert alert-info">
+            <strong>SMS Notifications:</strong> If your account includes a phone number, CivicLink attempts
+            an Africa's Talking sandbox notification when your report is received.
           </div>
-        </form>
-      </section>
-    </main>
-  </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
 
   <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('submit');
-    CivicLinkApi.requireAuth().then((auth) => {
-      if (auth) CivicLinkNav.initNav('submit');
-    });
-
-    let pickedLat = null;
-    let pickedLng = null;
-
-    const mapPicker = document.getElementById('map-picker');
-    const mapPin = document.getElementById('map-pin');
-    const coordsReadout = document.getElementById('coords-readout');
-
-    mapPicker.addEventListener('click', (e) => {
-      const rect = mapPicker.getBoundingClientRect();
-      const xPct = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
-      const yPct = Math.max(10, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
-      mapPin.style.left = `${xPct}%`;
-      mapPin.style.top = `${yPct}%`;
-
-      // Map relative click onto campus/community demo coordinates (Accra / University campus bbox)
-      pickedLat = (5.6505 + (50 - yPct) * 0.00025).toFixed(6);
-      pickedLng = (-0.1862 + (xPct - 50) * 0.00025).toFixed(6);
-      coordsReadout.textContent = `Pinned coordinates: ${pickedLat}, ${pickedLng}`;
-    });
+    CivicLinkApi.requireAuth();
 
     const photoInput = document.getElementById('rep-photo');
     photoInput.addEventListener('change', () => {
       const file = photoInput.files[0];
       document.getElementById('photo-preview-name').textContent = file
-        ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`
-        : 'No file chosen';
+        ? `Selected: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`
+        : 'No image selected.';
     });
 
     document.getElementById('submit-form').addEventListener('submit', async (e) => {
@@ -168,21 +114,25 @@
       errEl.classList.add('hidden');
       okEl.classList.add('hidden');
 
-      const envNode = document.querySelector('input[name="environment"]:checked');
-      const environment = envNode ? envNode.value : 'Campus';
+      const environment = document.getElementById('rep-env').value;
       const category = document.getElementById('rep-cat').value;
       const title = document.getElementById('rep-title').value.trim();
       const description = document.getElementById('rep-desc').value.trim();
       const locationText = document.getElementById('rep-location').value.trim();
       const photoFile = photoInput.files[0];
 
+      if (!['Campus', 'Community'].includes(environment)) {
+        errEl.textContent = 'Environment must be Campus or Community.';
+        errEl.classList.remove('hidden');
+        return;
+      }
       if (!category) {
-        errEl.textContent = 'Please select a category.';
+        errEl.textContent = 'Please select a report category.';
         errEl.classList.remove('hidden');
         return;
       }
       if (title.length < 3) {
-        errEl.textContent = 'Title must be at least 3 characters long.';
+        errEl.textContent = 'Report title must be at least 3 characters long.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -211,10 +161,6 @@
       formData.append('title', title);
       formData.append('description', description);
       if (locationText) formData.append('location_text', locationText);
-      if (pickedLat && pickedLng) {
-        formData.append('latitude', pickedLat);
-        formData.append('longitude', pickedLng);
-      }
       if (photoFile) formData.append('photo', photoFile);
 
       btn.disabled = true;
@@ -227,8 +173,17 @@
         });
 
         document.getElementById('submit-form').reset();
-        document.getElementById('photo-preview-name').textContent = 'No file chosen';
-        okEl.innerHTML = `Report submitted! Reference code: <strong>${CivicLinkNav.escapeHtml(data.report.reference_code)}</strong>. <a href="report-details.html?id=${data.report.id}"><strong>Track Report →</strong></a>`;
+        document.getElementById('photo-preview-name').textContent = 'No image selected.';
+
+        const smsNote = data.sms
+          ? data.sms.simulated
+            ? `SMS: Simulated locally (${data.sms.reason || 'mock mode'}).`
+            : data.sms.delivered
+              ? "SMS: Sent via Africa's Talking Sandbox."
+              : `SMS failed (${data.sms.error}), report saved safely.`
+          : '';
+
+        okEl.innerHTML = `Report submitted! Reference number: <strong>${CivicLinkNav.escapeHtml(data.report.reference_code)}</strong>. ${CivicLinkNav.escapeHtml(smsNote)} <a href="report-details.html?id=${data.report.id}">View Details</a>`;
         okEl.classList.remove('hidden');
       } catch (err) {
         errEl.textContent = err.message;
