@@ -44,8 +44,8 @@ router.get('/reports', async (req, res, next) => {
 
     if (req.query.search) {
       const term = `%${String(req.query.search).trim()}%`;
-      conditions.push('(r.reference_code LIKE ? OR r.title LIKE ? OR r.category LIKE ?)');
-      params.push(term, term, term);
+      conditions.push('(r.reference_code LIKE ? OR r.title LIKE ? OR r.category LIKE ? OR u.full_name LIKE ?)');
+      params.push(term, term, term, term);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';

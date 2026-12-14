@@ -14,66 +14,70 @@
       <div class="page-header">
         <div>
           <h1>Administrator Dashboard</h1>
-          <p>Review incoming reports, assign maintenance teams, and update resolution statuses.</p>
+          <p>Review incoming reports, assign responsible personnel, and update resolution statuses.</p>
         </div>
-        <button id="reset-demo-btn" class="btn btn-outline btn-sm" type="button">Reset Sample Data</button>
+        <button id="refresh-btn" class="btn btn-outline btn-sm" type="button">Refresh Queue</button>
       </div>
 
-      <section class="grid-4" style="margin-bottom: 24px;">
-        <div class="stat-card">
-          <div class="stat-label">All Reports</div>
-          <div class="stat-value" id="adm-total">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">New / Under Review</div>
-          <div class="stat-value" id="adm-new">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Assigned / Active</div>
-          <div class="stat-value" id="adm-active">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Resolved</div>
-          <div class="stat-value" id="adm-resolved">0</div>
-        </div>
-      </section>
+      <p id="adm-access-error" class="alert alert-error hidden" role="alert" style="margin-bottom: 20px;"></p>
 
-      <section class="card">
-        <div class="filters-bar">
-          <input id="adm-search" type="search" placeholder="Search ref code, title, reporter..." />
-          <select id="adm-status">
-            <option value="">All statuses</option>
-            <option value="Submitted">Submitted</option>
-            <option value="Under Review">Under Review</option>
-            <option value="Assigned">Assigned</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Resolved">Resolved</option>
-            <option value="Rejected">Rejected</option>
-          </select>
-          <select id="adm-env">
-            <option value="">All environments</option>
-            <option value="Campus">Campus</option>
-            <option value="Community">Community</option>
-          </select>
-        </div>
+      <div id="adm-content">
+        <section class="grid-4" style="margin-bottom: 24px;">
+          <div class="stat-card">
+            <div class="stat-label">All Reports</div>
+            <div class="stat-value" id="adm-total">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">New / Under Review</div>
+            <div class="stat-value" id="adm-new">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Assigned / Active</div>
+            <div class="stat-value" id="adm-active">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Resolved</div>
+            <div class="stat-value" id="adm-resolved">0</div>
+          </div>
+        </section>
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Ref Code</th>
-                <th>Issue</th>
-                <th>Environment</th>
-                <th>Reporter</th>
-                <th>Assigned To</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="adm-table-body"></tbody>
-          </table>
-        </div>
-      </section>
+        <section class="card">
+          <div class="filters-bar">
+            <input id="adm-search" type="search" placeholder="Search ref code, title, category, reporter..." />
+            <select id="adm-status">
+              <option value="">All statuses</option>
+              <option value="Submitted">Submitted</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <select id="adm-env">
+              <option value="">All environments</option>
+              <option value="Campus">Campus</option>
+              <option value="Community">Community</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ref Code</th>
+                  <th>Issue</th>
+                  <th>Environment</th>
+                  <th>Reporter</th>
+                  <th>Assigned To</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adm-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </div>
   </main>
 
@@ -99,157 +103,224 @@
   <script>
     CivicLinkNav.initNav('admin');
 
-    function renderAdminDashboard() {
-      const state = CivicLinkMock.getState();
-      const all = state.reports;
-
-      document.getElementById('adm-total').textContent = all.length;
-      document.getElementById('adm-new').textContent = all.filter(
-        (r) => r.status === 'Submitted' || r.status === 'Under Review'
-      ).length;
-      document.getElementById('adm-active').textContent = all.filter(
-        (r) => r.status === 'Assigned' || r.status === 'In Progress'
-      ).length;
-      document.getElementById('adm-resolved').textContent = all.filter(
-        (r) => r.status === 'Resolved'
-      ).length;
-
-      const search = document.getElementById('adm-search').value.trim().toLowerCase();
-      const status = document.getElementById('adm-status').value;
-      const env = document.getElementById('adm-env').value;
-
-      const filtered = all.filter((r) => {
-        if (status && r.status !== status) return false;
-        if (env && r.environment !== env) return false;
-        if (
-          search &&
-          !r.referenceCode.toLowerCase().includes(search) &&
-          !r.title.toLowerCase().includes(search) &&
-          !r.reporterName.toLowerCase().includes(search)
-        ) {
-          return false;
-        }
-        return true;
-      });
-
-      const tbody = document.getElementById('adm-table-body');
-      tbody.innerHTML = '';
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="form-hint">No matching reports found.</td></tr>';
-        return;
-      }
-
-      filtered.forEach((r) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><span class="ref-code">${r.referenceCode}</span></td>
-          <td>
-            <strong>${r.title}</strong>
-            <div class="form-hint">${r.category} • ${r.location}</div>
-          </td>
-          <td>${r.environment}</td>
-          <td>${r.reporterName}</td>
-          <td>${r.assignedTo || '<span class="form-hint">Unassigned</span>'}</td>
-          <td><span class="${CivicLinkMock.statusBadgeClass(r.status)}">${r.status}</span></td>
-          <td><button class="btn btn-primary btn-sm" type="button">Manage</button></td>
-        `;
-        tr.querySelector('button').addEventListener('click', () => openAdminModal(r.id));
-        tbody.appendChild(tr);
-      });
+    const token = localStorage.getItem('civiclink_token');
+    if (!token) {
+      window.location.href = 'login.html';
     }
 
-    function openAdminModal(reportId) {
-      const state = CivicLinkMock.getState();
-      const report = state.reports.find((r) => r.id === reportId);
-      if (!report) return;
+    let assignees = [];
+    let currentReports = [];
 
-      document.getElementById('adm-modal-ref').textContent = report.referenceCode;
-      document.getElementById('adm-modal-title').textContent = report.title;
+    async function apiRequest(path, options = {}) {
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        ...(options.headers || {}),
+      };
+      if (options.body && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        localStorage.removeItem('civiclink_token');
+        window.location.href = 'login.html';
+        return null;
+      }
+      if (!res.ok) {
+        const err = new Error(data.error || `Request failed (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
 
-      const body = document.getElementById('adm-modal-body');
-      body.innerHTML = `
-        <p>${report.description}</p>
-        <p class="report-meta">
-          Reporter: <strong>${report.reporterName}</strong> •
-          ${report.environment} • ${report.category} • ${report.location}
-        </p>
+    async function loadAdminDashboard() {
+      const accessErr = document.getElementById('adm-access-error');
+      const content = document.getElementById('adm-content');
+      accessErr.classList.add('hidden');
 
-        <form id="adm-update-form" class="form-stack" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
-          <div class="grid-2">
-            <label class="field">
-              New Status
-              <select id="upd-status">
-                ${['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved', 'Rejected']
-                  .map((s) => `<option value="${s}" ${s === report.status ? 'selected' : ''}>${s}</option>`)
-                  .join('')}
-              </select>
-            </label>
-            <label class="field">
-              Assign Team
-              <select id="upd-assignee">
-                <option value="">Unassigned</option>
-                ${state.assignees
-                  .map((a) => `<option value="${a}" ${a === report.assignedTo ? 'selected' : ''}>${a}</option>`)
-                  .join('')}
-              </select>
-            </label>
-          </div>
-          <label class="field">
-            Status Note (required when rejecting)
-            <textarea id="upd-note" rows="2" placeholder="Explain the action taken or reason..."></textarea>
-          </label>
-          <p id="upd-msg" class="alert hidden"></p>
-          <button class="btn btn-primary" type="submit">Save Update</button>
-        </form>
+      try {
+        const params = new URLSearchParams();
+        const search = document.getElementById('adm-search').value.trim();
+        const status = document.getElementById('adm-status').value;
+        const env = document.getElementById('adm-env').value;
+        if (search) params.set('search', search);
+        if (status) params.set('status', status);
+        if (env) params.set('environment', env);
 
-        <h3 style="margin:18px 0 8px;">Status History</h3>
-        <ul class="timeline">
-          ${report.history
-            .map((h) => {
-              const step = h.oldStatus ? `${h.oldStatus} → ${h.newStatus}` : h.newStatus;
-              return `<li><strong>${step}</strong> — ${h.note} <span class="form-hint">(${h.changedBy}, ${h.changedAt})</span></li>`;
-            })
-            .join('')}
-        </ul>
-      `;
+        const [assigneesData, reportsData] = await Promise.all([
+          apiRequest('/api/admin/assignees'),
+          apiRequest(`/api/admin/reports?${params.toString()}`),
+        ]);
+        if (!assigneesData || !reportsData) return;
 
-      document.getElementById('adm-update-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const status = document.getElementById('upd-status').value;
-        const assignedTo = document.getElementById('upd-assignee').value;
-        const note = document.getElementById('upd-note').value.trim();
-        const msg = document.getElementById('upd-msg');
+        assignees = assigneesData.assignees;
+        currentReports = reportsData.reports;
 
-        if (status === 'Rejected' && !note) {
-          msg.className = 'alert alert-error';
-          msg.textContent = 'Please provide a reason when rejecting a report.';
+        document.getElementById('adm-total').textContent = currentReports.length;
+        document.getElementById('adm-new').textContent = currentReports.filter(
+          (r) => r.status === 'Submitted' || r.status === 'Under Review'
+        ).length;
+        document.getElementById('adm-active').textContent = currentReports.filter(
+          (r) => r.status === 'Assigned' || r.status === 'In Progress'
+        ).length;
+        document.getElementById('adm-resolved').textContent = currentReports.filter(
+          (r) => r.status === 'Resolved'
+        ).length;
+
+        const tbody = document.getElementById('adm-table-body');
+        tbody.innerHTML = '';
+
+        if (currentReports.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="form-hint">No matching reports found.</td></tr>';
           return;
         }
 
-        CivicLinkMock.updateReport(report.id, { status, assignedTo, note });
-        renderAdminDashboard();
-        openAdminModal(report.id);
-      });
+        currentReports.forEach((r) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><span class="ref-code">${r.reference_code}</span></td>
+            <td>
+              <strong>${r.title}</strong>
+              <div class="form-hint">${r.category} • ${r.location_text || 'Not specified'}</div>
+            </td>
+            <td>${r.environment}</td>
+            <td>${r.reporter_name}</td>
+            <td>${r.assignee_name || '<span class="form-hint">Unassigned</span>'}</td>
+            <td><span class="${CivicLinkMock.statusBadgeClass(r.status)}">${r.status}</span></td>
+            <td><button class="btn btn-primary btn-sm" type="button">Manage</button></td>
+          `;
+          tr.querySelector('button').addEventListener('click', () => openAdminModal(r.id));
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        if (err.status === 403) {
+          content.classList.add('hidden');
+          accessErr.innerHTML = 'Administrator access required. <a href="login.html">Sign in as an Administrator</a> to manage reports.';
+          accessErr.classList.remove('hidden');
+        } else {
+          accessErr.textContent = err.message;
+          accessErr.classList.remove('hidden');
+        }
+      }
+    }
 
+    async function openAdminModal(reportId) {
+      const body = document.getElementById('adm-modal-body');
       document.getElementById('admin-modal').classList.remove('hidden');
+      body.textContent = 'Loading report details...';
+
+      try {
+        const [{ report }, { history }] = await Promise.all([
+          apiRequest(`/api/reports/${reportId}`),
+          apiRequest(`/api/reports/${reportId}/history`),
+        ]);
+
+        document.getElementById('adm-modal-ref').textContent = report.reference_code;
+        document.getElementById('adm-modal-title').textContent = report.title;
+
+        body.innerHTML = `
+          <p>${report.description}</p>
+          <p class="report-meta">
+            Reporter: <strong>${report.reporter_name}</strong> (${report.reporter_email}) •
+            ${report.environment} • ${report.category} • ${report.location_text || 'Not specified'}
+          </p>
+          ${
+            report.photo_path
+              ? `<img src="${report.photo_path}" alt="Uploaded report photo" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border);margin-top:8px;" />`
+              : ''
+          }
+
+          <form id="adm-update-form" class="form-stack" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <div class="grid-2">
+              <label class="field">
+                New Status
+                <select id="upd-status">
+                  ${['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved', 'Rejected']
+                    .map((s) => `<option value="${s}" ${s === report.status ? 'selected' : ''}>${s}</option>`)
+                    .join('')}
+                </select>
+              </label>
+              <label class="field">
+                Assign Personnel
+                <select id="upd-assignee">
+                  <option value="">Unassigned</option>
+                  ${assignees
+                    .map(
+                      (a) =>
+                        `<option value="${a.id}" ${a.id === report.assigned_to ? 'selected' : ''}>${a.full_name} (${a.email})</option>`
+                    )
+                    .join('')}
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              Administrative Note (required when rejecting)
+              <textarea id="upd-note" rows="2" placeholder="Explain the action taken, assignment details, or rejection reason..."></textarea>
+            </label>
+            <p id="upd-msg" class="alert hidden"></p>
+            <button class="btn btn-primary" type="submit">Save Update</button>
+          </form>
+
+          <h3 style="margin:18px 0 8px;">Status History</h3>
+          <ul class="timeline">
+            ${history
+              .map((h) => {
+                const step = h.old_status ? `${h.old_status} → ${h.new_status}` : h.new_status;
+                return `<li><strong>${step}</strong> — ${h.note || 'No note'} <span class="form-hint">(${h.changed_by_name}, ${h.changed_at})</span></li>`;
+              })
+              .join('')}
+          </ul>
+        `;
+
+        document.getElementById('adm-update-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const newStatus = document.getElementById('upd-status').value;
+          const assignedTo = document.getElementById('upd-assignee').value;
+          const note = document.getElementById('upd-note').value.trim();
+          const msg = document.getElementById('upd-msg');
+          msg.className = 'alert hidden';
+
+          if (newStatus === 'Rejected' && !note) {
+            msg.className = 'alert alert-error';
+            msg.textContent = 'Please provide a reason when rejecting a report.';
+            return;
+          }
+
+          try {
+            const res = await apiRequest(`/api/admin/reports/${report.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({
+                status: newStatus,
+                assigned_to: assignedTo ? Number(assignedTo) : null,
+                note,
+              }),
+            });
+            if (!res) return;
+            await loadAdminDashboard();
+            await openAdminModal(report.id);
+          } catch (err) {
+            msg.className = 'alert alert-error';
+            msg.textContent = err.message;
+          }
+        });
+      } catch (err) {
+        body.innerHTML = `<p class="alert alert-error">${err.message}</p>`;
+      }
     }
 
     function closeAdminModal() {
       document.getElementById('admin-modal').classList.add('hidden');
     }
 
-    document.getElementById('adm-search').addEventListener('input', renderAdminDashboard);
-    document.getElementById('adm-status').addEventListener('change', renderAdminDashboard);
-    document.getElementById('adm-env').addEventListener('change', renderAdminDashboard);
+    document.getElementById('adm-search').addEventListener('input', loadAdminDashboard);
+    document.getElementById('adm-status').addEventListener('change', loadAdminDashboard);
+    document.getElementById('adm-env').addEventListener('change', loadAdminDashboard);
+    document.getElementById('refresh-btn').addEventListener('click', loadAdminDashboard);
     document.getElementById('adm-close').addEventListener('click', closeAdminModal);
     document.getElementById('adm-backdrop').addEventListener('click', closeAdminModal);
-    document.getElementById('reset-demo-btn').addEventListener('click', () => {
-      CivicLinkMock.resetState();
-      renderAdminDashboard();
-    });
 
-    renderAdminDashboard();
+    loadAdminDashboard();
   </script>
 </body>
 </html>
