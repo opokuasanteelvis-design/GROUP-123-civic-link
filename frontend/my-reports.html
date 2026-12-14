@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Reports — CivicLink</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <h1>My Submitted Reports</h1>
+          <p>Track current status and review the full status history for your reports.</p>
+        </div>
+        <a class="btn btn-primary" href="submit-report.html">+ Submit New Report</a>
+      </div>
+
+      <section class="card">
+        <div class="filters-bar">
+          <input id="my-search" type="search" placeholder="Search by reference code or title..." />
+          <select id="my-status">
+            <option value="">All statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+          <select id="my-env">
+            <option value="">All environments</option>
+            <option value="Campus">Campus</option>
+            <option value="Community">Community</option>
+          </select>
+        </div>
+
+        <div id="my-reports-container" class="report-cards"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- History Modal -->
+  <div id="history-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-card card">
+      <div class="page-header" style="margin-bottom: 12px;">
+        <div>
+          <span id="modal-ref" class="ref-code"></span>
+          <h2 id="modal-title" style="margin: 4px 0 0;"></h2>
+        </div>
+        <button id="modal-close" class="btn btn-outline btn-sm" type="button">Close</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/mock-data.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    CivicLinkNav.initNav('my-reports');
+
+    function renderReports() {
+      const state = CivicLinkMock.getState();
+      const user = state.currentUser || { name: 'Ama Mensah', email: 'ama.mensah@civiclink.edu' };
+      const search = document.getElementById('my-search').value.trim().toLowerCase();
+      const status = document.getElementById('my-status').value;
+      const env = document.getElementById('my-env').value;
+
+      const filtered = state.reports.filter((r) => {
+        const isOwner = r.reporterEmail === user.email || r.reporterName === user.name;
+        if (!isOwner) return false;
+        if (status && r.status !== status) return false;
+        if (env && r.environment !== env) return false;
+        if (
+          search &&
+          !r.referenceCode.toLowerCase().includes(search) &&
+          !r.title.toLowerCase().includes(search)
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('my-reports-container');
+      container.innerHTML = '';
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="form-hint">No matching reports found.</p>';
+        return;
+      }
+
+      filtered.forEach((r) => {
+        const card = document.createElement('div');
+        card.className = 'report-card';
+        card.innerHTML = `
+          <div>
+            <span class="ref-code">${r.referenceCode}</span>
+            <h3>${r.title}</h3>
+            <div class="report-meta">
+              ${r.environment} • ${r.category} • ${r.location} • Submitted ${r.createdAt}
+              ${r.assignedTo ? ` • Assigned: ${r.assignedTo}` : ''}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${r.status}</span>
+            <button class="btn btn-outline btn-sm" type="button" data-id="${r.id}">View History</button>
+          </div>
+        `;
+        card.querySelector('button').addEventListener('click', () => openHistoryModal(r));
+        container.appendChild(card);
+      });
+    }
+
+    function openHistoryModal(report) {
+      document.getElementById('modal-ref').textContent = report.referenceCode;
+      document.getElementById('modal-title').textContent = report.title;
+      document.getElementById('modal-body').innerHTML = `
+        <p>${report.description}</p>
+        <p class="report-meta">
+          Status: <strong>${report.status}</strong> •
+          Environment: ${report.environment} •
+          Location: ${report.location}
+        </p>
+        <h3 style="margin:18px 0 8px;">Status History</h3>
+        <ul class="timeline">
+          ${report.history
+            .map((h) => {
+              const step = h.oldStatus ? `${h.oldStatus} → ${h.newStatus}` : h.newStatus;
+              return `<li><strong>${step}</strong> — ${h.note} <span class="form-hint">(${h.changedBy}, ${h.changedAt})</span></li>`;
+            })
+            .join('')}
+        </ul>
+      `;
+      document.getElementById('history-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('history-modal').classList.add('hidden');
+    }
+
+    document.getElementById('my-search').addEventListener('input', renderReports);
+    document.getElementById('my-status').addEventListener('change', renderReports);
+    document.getElementById('my-env').addEventListener('change', renderReports);
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-backdrop').addEventListener('click', closeModal);
+
+    renderReports();
+  </script>
+</body>
+</html>

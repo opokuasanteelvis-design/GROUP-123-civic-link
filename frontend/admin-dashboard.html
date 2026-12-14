@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administrator Dashboard — CivicLink</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <h1>Administrator Dashboard</h1>
+          <p>Review incoming reports, assign maintenance teams, and update resolution statuses.</p>
+        </div>
+        <button id="reset-demo-btn" class="btn btn-outline btn-sm" type="button">Reset Sample Data</button>
+      </div>
+
+      <section class="grid-4" style="margin-bottom: 24px;">
+        <div class="stat-card">
+          <div class="stat-label">All Reports</div>
+          <div class="stat-value" id="adm-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">New / Under Review</div>
+          <div class="stat-value" id="adm-new">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Assigned / Active</div>
+          <div class="stat-value" id="adm-active">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Resolved</div>
+          <div class="stat-value" id="adm-resolved">0</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="filters-bar">
+          <input id="adm-search" type="search" placeholder="Search ref code, title, reporter..." />
+          <select id="adm-status">
+            <option value="">All statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+          <select id="adm-env">
+            <option value="">All environments</option>
+            <option value="Campus">Campus</option>
+            <option value="Community">Community</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ref Code</th>
+                <th>Issue</th>
+                <th>Environment</th>
+                <th>Reporter</th>
+                <th>Assigned To</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="adm-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Admin Review & Update Modal -->
+  <div id="admin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adm-modal-title">
+    <div class="modal-backdrop" id="adm-backdrop"></div>
+    <div class="modal-card card">
+      <div class="page-header" style="margin-bottom: 12px;">
+        <div>
+          <span id="adm-modal-ref" class="ref-code"></span>
+          <h2 id="adm-modal-title" style="margin: 4px 0 0;"></h2>
+        </div>
+        <button id="adm-close" class="btn btn-outline btn-sm" type="button">Close</button>
+      </div>
+      <div id="adm-modal-body"></div>
+    </div>
+  </div>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/mock-data.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    CivicLinkNav.initNav('admin');
+
+    function renderAdminDashboard() {
+      const state = CivicLinkMock.getState();
+      const all = state.reports;
+
+      document.getElementById('adm-total').textContent = all.length;
+      document.getElementById('adm-new').textContent = all.filter(
+        (r) => r.status === 'Submitted' || r.status === 'Under Review'
+      ).length;
+      document.getElementById('adm-active').textContent = all.filter(
+        (r) => r.status === 'Assigned' || r.status === 'In Progress'
+      ).length;
+      document.getElementById('adm-resolved').textContent = all.filter(
+        (r) => r.status === 'Resolved'
+      ).length;
+
+      const search = document.getElementById('adm-search').value.trim().toLowerCase();
+      const status = document.getElementById('adm-status').value;
+      const env = document.getElementById('adm-env').value;
+
+      const filtered = all.filter((r) => {
+        if (status && r.status !== status) return false;
+        if (env && r.environment !== env) return false;
+        if (
+          search &&
+          !r.referenceCode.toLowerCase().includes(search) &&
+          !r.title.toLowerCase().includes(search) &&
+          !r.reporterName.toLowerCase().includes(search)
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('adm-table-body');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="form-hint">No matching reports found.</td></tr>';
+        return;
+      }
+
+      filtered.forEach((r) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="ref-code">${r.referenceCode}</span></td>
+          <td>
+            <strong>${r.title}</strong>
+            <div class="form-hint">${r.category} • ${r.location}</div>
+          </td>
+          <td>${r.environment}</td>
+          <td>${r.reporterName}</td>
+          <td>${r.assignedTo || '<span class="form-hint">Unassigned</span>'}</td>
+          <td><span class="${CivicLinkMock.statusBadgeClass(r.status)}">${r.status}</span></td>
+          <td><button class="btn btn-primary btn-sm" type="button">Manage</button></td>
+        `;
+        tr.querySelector('button').addEventListener('click', () => openAdminModal(r.id));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openAdminModal(reportId) {
+      const state = CivicLinkMock.getState();
+      const report = state.reports.find((r) => r.id === reportId);
+      if (!report) return;
+
+      document.getElementById('adm-modal-ref').textContent = report.referenceCode;
+      document.getElementById('adm-modal-title').textContent = report.title;
+
+      const body = document.getElementById('adm-modal-body');
+      body.innerHTML = `
+        <p>${report.description}</p>
+        <p class="report-meta">
+          Reporter: <strong>${report.reporterName}</strong> •
+          ${report.environment} • ${report.category} • ${report.location}
+        </p>
+
+        <form id="adm-update-form" class="form-stack" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <div class="grid-2">
+            <label class="field">
+              New Status
+              <select id="upd-status">
+                ${['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved', 'Rejected']
+                  .map((s) => `<option value="${s}" ${s === report.status ? 'selected' : ''}>${s}</option>`)
+                  .join('')}
+              </select>
+            </label>
+            <label class="field">
+              Assign Team
+              <select id="upd-assignee">
+                <option value="">Unassigned</option>
+                ${state.assignees
+                  .map((a) => `<option value="${a}" ${a === report.assignedTo ? 'selected' : ''}>${a}</option>`)
+                  .join('')}
+              </select>
+            </label>
+          </div>
+          <label class="field">
+            Status Note (required when rejecting)
+            <textarea id="upd-note" rows="2" placeholder="Explain the action taken or reason..."></textarea>
+          </label>
+          <p id="upd-msg" class="alert hidden"></p>
+          <button class="btn btn-primary" type="submit">Save Update</button>
+        </form>
+
+        <h3 style="margin:18px 0 8px;">Status History</h3>
+        <ul class="timeline">
+          ${report.history
+            .map((h) => {
+              const step = h.oldStatus ? `${h.oldStatus} → ${h.newStatus}` : h.newStatus;
+              return `<li><strong>${step}</strong> — ${h.note} <span class="form-hint">(${h.changedBy}, ${h.changedAt})</span></li>`;
+            })
+            .join('')}
+        </ul>
+      `;
+
+      document.getElementById('adm-update-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const status = document.getElementById('upd-status').value;
+        const assignedTo = document.getElementById('upd-assignee').value;
+        const note = document.getElementById('upd-note').value.trim();
+        const msg = document.getElementById('upd-msg');
+
+        if (status === 'Rejected' && !note) {
+          msg.className = 'alert alert-error';
+          msg.textContent = 'Please provide a reason when rejecting a report.';
+          return;
+        }
+
+        CivicLinkMock.updateReport(report.id, { status, assignedTo, note });
+        renderAdminDashboard();
+        openAdminModal(report.id);
+      });
+
+      document.getElementById('admin-modal').classList.remove('hidden');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    document.getElementById('adm-search').addEventListener('input', renderAdminDashboard);
+    document.getElementById('adm-status').addEventListener('change', renderAdminDashboard);
+    document.getElementById('adm-env').addEventListener('change', renderAdminDashboard);
+    document.getElementById('adm-close').addEventListener('click', closeAdminModal);
+    document.getElementById('adm-backdrop').addEventListener('click', closeAdminModal);
+    document.getElementById('reset-demo-btn').addEventListener('click', () => {
+      CivicLinkMock.resetState();
+      renderAdminDashboard();
+    });
+
+    renderAdminDashboard();
+  </script>
+</body>
+</html>

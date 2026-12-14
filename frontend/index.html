@@ -3,186 +3,101 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CivicLink — Campus & Community Problem Reporting</title>
+  <title>CivicLink — Campus &amp; Community Problem Reporting</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">CL</span>
-        <div>
-          <h1>CivicLink</h1>
-          <p class="brand-sub">Campus &amp; Community Issue Tracker</p>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <section class="hero">
+        <span class="hero-badge">Campus &amp; Community Reporting Platform</span>
+        <h1>Report local problems once. Track every step to resolution.</h1>
+        <p>
+          CivicLink gives students, staff, and community residents a single structured place to report
+          non-emergency infrastructure issues—from faulty streetlights to leaking pipes—and follow
+          verified status updates.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-white" href="submit-report.html">Submit a Report</a>
+          <a class="btn btn-white-outline" href="register.html">Create Account</a>
+          <a class="btn btn-white-outline" href="login.html">Sign In</a>
         </div>
-      </div>
-      <div id="user-bar" class="user-bar hidden">
-        <span id="user-pill" class="user-pill"></span>
-        <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Sign out</button>
-      </div>
-    </div>
-  </header>
+      </section>
 
-  <main class="container main-content">
-    <!-- Auth View -->
-    <section id="auth-section" class="card auth-card">
-      <div class="tabs" role="tablist">
-        <button id="tab-login" class="tab active" type="button" role="tab" aria-selected="true">Sign in</button>
-        <button id="tab-register" class="tab" type="button" role="tab" aria-selected="false">Register</button>
-      </div>
-
-      <form id="login-form" class="form-stack">
-        <h2>Sign in to CivicLink</h2>
-        <label>
-          <span>Email address</span>
-          <input id="login-email" type="email" required placeholder="you@civiclink.edu" />
-        </label>
-        <label>
-          <span>Password</span>
-          <input id="login-password" type="password" required placeholder="Enter your password" />
-        </label>
-        <p id="login-error" class="alert alert-error hidden" role="alert"></p>
-        <button class="btn btn-primary" type="submit">Sign in</button>
-
-        <div class="demo-box">
-          <span>Demo quick-fill:</span>
-          <button id="demo-reporter-btn" class="btn btn-ghost btn-sm" type="button">Reporter</button>
-          <button id="demo-admin-btn" class="btn btn-ghost btn-sm" type="button">Administrator</button>
+      <section class="grid-4" style="margin-bottom: 32px;">
+        <div class="stat-card">
+          <div class="stat-label">Total Sample Reports</div>
+          <div class="stat-value" id="hero-total">4</div>
         </div>
-      </form>
-
-      <form id="register-form" class="form-stack hidden">
-        <h2>Create a Reporter Account</h2>
-        <label>
-          <span>Full name</span>
-          <input id="reg-name" type="text" required minlength="2" placeholder="e.g. Kwame Boateng" />
-        </label>
-        <label>
-          <span>Email address</span>
-          <input id="reg-email" type="email" required placeholder="kwame@civiclink.edu" />
-        </label>
-        <label>
-          <span>Phone (optional, for SMS sandbox)</span>
-          <input id="reg-phone" type="tel" placeholder="+233200000000" />
-        </label>
-        <label>
-          <span>Password (min 8 characters)</span>
-          <input id="reg-password" type="password" required minlength="8" placeholder="At least 8 characters" />
-        </label>
-        <p id="register-error" class="alert alert-error hidden" role="alert"></p>
-        <button class="btn btn-primary" type="submit">Create account</button>
-      </form>
-    </section>
-
-    <!-- Reporter Workspace -->
-    <section id="reporter-section" class="workspace hidden">
-      <div class="grid-two">
-        <div class="card">
-          <h2>Submit a Problem Report</h2>
-          <p class="muted">Report non-emergency campus or community issues to receive a tracking code.</p>
-          <form id="report-form" class="form-stack">
-            <div class="grid-two-tight">
-              <label>
-                <span>Environment</span>
-                <select id="rep-environment" required>
-                  <option value="Campus">Campus</option>
-                  <option value="Community">Community</option>
-                </select>
-              </label>
-              <label>
-                <span>Category</span>
-                <select id="rep-category" required>
-                  <option value="">Select category...</option>
-                  <option value="Damaged Facility">Damaged Facility</option>
-                  <option value="Waste / Sanitation">Waste / Sanitation</option>
-                  <option value="Road / Pothole">Road / Pothole</option>
-                  <option value="Water / Leaking Pipe">Water / Leaking Pipe</option>
-                  <option value="Streetlight / Lighting">Streetlight / Lighting</option>
-                  <option value="Other">Other</option>
-                </select>
-              </label>
-            </div>
-            <label>
-              <span>Title</span>
-              <input id="rep-title" type="text" required minlength="3" maxlength="180" placeholder="Short summary of the issue" />
-            </label>
-            <label>
-              <span>Description</span>
-              <textarea id="rep-description" rows="4" required minlength="5" placeholder="Describe the problem and any helpful details"></textarea>
-            </label>
-            <label>
-              <span>Location (optional)</span>
-              <input id="rep-location" type="text" maxlength="255" placeholder="e.g. Science Block East Walkway" />
-            </label>
-            <label>
-              <span>Photo (optional, JPG/PNG/WEBP/GIF up to 3MB)</span>
-              <input id="rep-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
-            </label>
-            <p id="report-error" class="alert alert-error hidden" role="alert"></p>
-            <div id="report-success" class="alert alert-success hidden" role="status"></div>
-            <button class="btn btn-primary" type="submit">Submit report</button>
-          </form>
+        <div class="stat-card">
+          <div class="stat-label">In Progress</div>
+          <div class="stat-value" id="hero-progress">1</div>
         </div>
-
-        <div class="card">
-          <div class="card-header-row">
-            <h2>My Submitted Reports</h2>
-            <button id="refresh-mine-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
-          </div>
-          <div id="my-reports-list" class="report-list"></div>
+        <div class="stat-card">
+          <div class="stat-label">Resolved</div>
+          <div class="stat-value" id="hero-resolved">1</div>
         </div>
-      </div>
-    </section>
+        <div class="stat-card">
+          <div class="stat-label">Avg. Tracking</div>
+          <div class="stat-value">100%</div>
+        </div>
+      </section>
 
-    <!-- Admin Workspace -->
-    <section id="admin-section" class="workspace hidden">
-      <div class="card">
-        <div class="card-header-row">
+      <section class="grid-3" style="margin-bottom: 32px;">
+        <article class="card">
+          <h3>1. Submit with Details</h3>
+          <p class="form-hint">
+            Choose Campus or Community, pick a category, describe the issue, and attach an optional
+            location or photo.
+          </p>
+        </article>
+        <article class="card">
+          <h3>2. Get a Reference Code</h3>
+          <p class="form-hint">
+            Every accepted report receives a unique code (like <code>CL-2026-0001</code>) so nothing
+            is lost in informal chat groups.
+          </p>
+        </article>
+        <article class="card">
+          <h3>3. Track Full History</h3>
+          <p class="form-hint">
+            Follow every administrative review, assignment, and status change with timestamps and
+            optional SMS notifications.
+          </p>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="page-header" style="margin-bottom: 12px;">
           <div>
-            <h2>Administrator Report Queue</h2>
-            <p class="muted">Review submissions, assign responsibility, and update status.</p>
+            <h2 style="margin: 0 0 4px;">Quick Demo Navigation</h2>
+            <p class="form-hint">Explore all 7 CivicLink pages powered by in-browser sample data.</p>
           </div>
-          <button id="refresh-admin-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
-        </div>
-
-        <div class="filters-bar">
-          <input id="filter-search" type="search" placeholder="Search ref code, title, category..." />
-          <select id="filter-status">
-            <option value="">All statuses</option>
-            <option value="Submitted">Submitted</option>
-            <option value="Under Review">Under Review</option>
-            <option value="Assigned">Assigned</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Resolved">Resolved</option>
-            <option value="Rejected">Rejected</option>
-          </select>
-          <select id="filter-environment">
-            <option value="">All environments</option>
-            <option value="Campus">Campus</option>
-            <option value="Community">Community</option>
-          </select>
-        </div>
-
-        <div id="admin-reports-list" class="report-list"></div>
-      </div>
-    </section>
-
-    <!-- Report Detail & Status History Modal -->
-    <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div class="modal-backdrop" id="modal-close-backdrop"></div>
-      <div class="modal-card card">
-        <div class="card-header-row">
-          <div>
-            <span id="modal-ref" class="ref-code"></span>
-            <h2 id="modal-title"></h2>
+          <div class="nav-actions">
+            <a class="btn btn-primary btn-sm" href="dashboard.html">Open User Dashboard</a>
+            <a class="btn btn-accent btn-sm" href="admin-dashboard.html">Open Admin Dashboard</a>
           </div>
-          <button id="modal-close-btn" class="btn btn-secondary btn-sm" type="button">Close</button>
         </div>
-        <div id="modal-body"></div>
-      </div>
+      </section>
     </div>
   </main>
 
-  <script src="app.js"></script>
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/mock-data.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    CivicLinkNav.initNav('home');
+    const reports = CivicLinkMock.getState().reports;
+    document.getElementById('hero-total').textContent = reports.length;
+    document.getElementById('hero-progress').textContent = reports.filter(
+      (r) => r.status === 'In Progress' || r.status === 'Under Review' || r.status === 'Assigned'
+    ).length;
+    document.getElementById('hero-resolved').textContent = reports.filter(
+      (r) => r.status === 'Resolved'
+    ).length;
+  </script>
 </body>
 </html>

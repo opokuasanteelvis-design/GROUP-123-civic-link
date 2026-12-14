@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — CivicLink</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="auth-wrapper">
+        <div class="card">
+          <h1 style="margin: 0 0 6px; font-size: 1.5rem;">Create a Reporter Account</h1>
+          <p class="form-hint" style="margin: 0 0 20px;">
+            Register to submit campus or community problem reports and track their progress.
+          </p>
+
+          <form id="register-form" class="form-stack" novalidate>
+            <label class="field">
+              Full name
+              <input id="reg-name" type="text" required minlength="2" placeholder="e.g. Kwame Boateng" />
+            </label>
+
+            <label class="field">
+              University or community email
+              <input id="reg-email" type="email" required placeholder="kwame@civiclink.edu" />
+            </label>
+
+            <label class="field">
+              Phone number (optional, for SMS updates)
+              <input id="reg-phone" type="tel" placeholder="+233 20 000 0000" />
+            </label>
+
+            <label class="field">
+              Password
+              <input id="reg-password" type="password" required minlength="8" placeholder="Minimum 8 characters" />
+            </label>
+
+            <label class="field">
+              Confirm password
+              <input id="reg-confirm" type="password" required minlength="8" placeholder="Re-enter password" />
+            </label>
+
+            <p id="reg-error" class="alert alert-error hidden" role="alert"></p>
+            <p id="reg-success" class="alert alert-success hidden" role="status"></p>
+
+            <button class="btn btn-primary" type="submit">Create account</button>
+          </form>
+
+          <p class="form-hint" style="margin: 18px 0 0; text-align: center;">
+            Already have an account? <a href="login.html">Sign in here</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/mock-data.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    CivicLinkNav.initNav('register');
+
+    document.getElementById('register-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('reg-error');
+      const okEl = document.getElementById('reg-success');
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+
+      if (name.length < 2) {
+        errEl.textContent = 'Please enter your full name (at least 2 characters).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errEl.textContent = 'Please enter a valid email address.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (password.length < 8) {
+        errEl.textContent = 'Password must be at least 8 characters long.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (password !== confirm) {
+        errEl.textContent = 'Passwords do not match.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      CivicLinkMock.setCurrentUser({ name, email, role: 'reporter' });
+      okEl.textContent = `Welcome, ${name}! Sample account created. Redirecting to User Dashboard...`;
+      okEl.classList.remove('hidden');
+      setTimeout(() => {
+        window.location.href = 'dashboard.html';
+      }, 900);
+    });
+  </script>
+</body>
+</html>

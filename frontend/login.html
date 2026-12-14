@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — CivicLink</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="auth-wrapper">
+        <div class="card">
+          <h1 style="margin: 0 0 6px; font-size: 1.5rem;">Sign in to CivicLink</h1>
+          <p class="form-hint" style="margin: 0 0 20px;">
+            Access your reporter dashboard or administrator queue.
+          </p>
+
+          <form id="login-form" class="form-stack" novalidate>
+            <label class="field">
+              Email address
+              <input id="login-email" type="email" required placeholder="ama.mensah@civiclink.edu" />
+            </label>
+
+            <label class="field">
+              Password
+              <input id="login-password" type="password" required placeholder="Enter your password" />
+            </label>
+
+            <p id="login-error" class="alert alert-error hidden" role="alert"></p>
+            <button class="btn btn-primary" type="submit">Sign in</button>
+          </form>
+
+          <div style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border);">
+            <p class="form-hint" style="margin: 0 0 10px;">
+              <strong>Sample Demo Sign-In (no database required):</strong>
+            </p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button id="demo-reporter" class="btn btn-outline btn-sm" type="button">
+                Sign in as Reporter
+              </button>
+              <button id="demo-admin" class="btn btn-accent btn-sm" type="button">
+                Sign in as Administrator
+              </button>
+            </div>
+          </div>
+
+          <p class="form-hint" style="margin: 18px 0 0; text-align: center;">
+            New to CivicLink? <a href="register.html">Create a reporter account</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/mock-data.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    CivicLinkNav.initNav('login');
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+
+      if (!email || !password) {
+        errEl.textContent = 'Please enter both email and password.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const isAdmin = email.includes('admin');
+      CivicLinkMock.setCurrentUser({
+        name: isAdmin ? 'Campus Admin' : 'Ama Mensah',
+        email,
+        role: isAdmin ? 'admin' : 'reporter',
+      });
+
+      window.location.href = isAdmin ? 'admin-dashboard.html' : 'dashboard.html';
+    });
+
+    document.getElementById('demo-reporter').addEventListener('click', () => {
+      CivicLinkMock.setCurrentUser({
+        name: 'Ama Mensah',
+        email: 'ama.mensah@civiclink.edu',
+        role: 'reporter',
+      });
+      window.location.href = 'dashboard.html';
+    });
+
+    document.getElementById('demo-admin').addEventListener('click', () => {
+      CivicLinkMock.setCurrentUser({
+        name: 'Campus Admin',
+        email: 'admin@civiclink.edu',
+        role: 'admin',
+      });
+      window.location.href = 'admin-dashboard.html';
+    });
+  </script>
+</body>
+</html>
