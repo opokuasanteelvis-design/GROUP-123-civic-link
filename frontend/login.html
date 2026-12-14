@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In — CivicLink</title>
+  <title>Login — CivicLink</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -13,7 +13,7 @@
     <div class="container">
       <div class="auth-wrapper">
         <div class="card">
-          <h1 style="margin: 0 0 6px; font-size: 1.5rem;">Sign in to CivicLink</h1>
+          <h1 style="margin: 0 0 6px; font-size: 1.5rem; color: var(--navy);">Sign in to CivicLink</h1>
           <p class="form-hint" style="margin: 0 0 20px;">
             Access your reporter dashboard or administrator queue.
           </p>
@@ -21,7 +21,7 @@
           <form id="login-form" class="form-stack" novalidate>
             <label class="field">
               Email address
-              <input id="login-email" type="email" required placeholder="ama.mensah@civiclink.edu" />
+              <input id="login-email" type="email" required placeholder="you@civiclink.edu" />
             </label>
 
             <label class="field">
@@ -29,21 +29,29 @@
               <input id="login-password" type="password" required placeholder="Enter your password" />
             </label>
 
+            <div class="checkbox-row">
+              <label class="checkbox-label">
+                <input id="remember-me" type="checkbox" checked />
+                <span>Remember me</span>
+              </label>
+              <a href="#" id="forgot-link">Forgot password?</a>
+            </div>
+
+            <p id="forgot-info" class="alert alert-info hidden" role="status">
+              Password resets are handled by your CivicLink system administrator during the prototype phase.
+            </p>
             <p id="login-error" class="alert alert-error hidden" role="alert"></p>
-            <button class="btn btn-primary" type="submit">Sign in</button>
+
+            <button id="login-submit" class="btn btn-primary" type="submit">Sign In</button>
           </form>
 
           <div style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border);">
             <p class="form-hint" style="margin: 0 0 10px;">
-              <strong>Sample Demo Sign-In (no database required):</strong>
+              <strong>Demo Accounts (Seed Data):</strong>
             </p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button id="demo-reporter" class="btn btn-outline btn-sm" type="button">
-                Sign in as Reporter
-              </button>
-              <button id="demo-admin" class="btn btn-accent btn-sm" type="button">
-                Sign in as Administrator
-              </button>
+              <button id="demo-reporter" class="btn btn-outline btn-sm" type="button">Demo Reporter</button>
+              <button id="demo-admin" class="btn btn-teal btn-sm" type="button">Demo Admin</button>
             </div>
           </div>
 
@@ -57,46 +65,50 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('login');
 
-    async function loginWithCredentials(email, password) {
+    document.getElementById('forgot-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('forgot-info').classList.toggle('hidden');
+    });
+
+    async function performLogin(email, password, remember) {
       const errEl = document.getElementById('login-error');
+      const btn = document.getElementById('login-submit');
       errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
 
       try {
-        const res = await fetch('/api/auth/login', {
+        const data = await CivicLinkApi.request('/api/auth/login', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          skipAuthRedirect: true,
           body: JSON.stringify({ email, password }),
         });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || 'Sign in failed.');
-        }
 
-        localStorage.setItem('civiclink_token', data.token);
-        CivicLinkMock.setCurrentUser({
-          name: data.user.full_name,
-          email: data.user.email,
-          role: data.user.role,
-        });
-
+        CivicLinkApi.saveSession(data.token, data.user, remember);
         window.location.href =
           data.user.role === 'admin' ? 'admin-dashboard.html' : 'dashboard.html';
       } catch (err) {
-        errEl.textContent = err.message;
+        errEl.textContent =
+          err.message === 'Failed to fetch'
+            ? 'Cannot reach the CivicLink backend. Ensure the server is running at http://localhost:3000.'
+            : err.message;
         errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
       }
     }
 
     document.getElementById('login-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const errEl = document.getElementById('login-error');
       const email = document.getElementById('login-email').value.trim().toLowerCase();
       const password = document.getElementById('login-password').value;
+      const remember = document.getElementById('remember-me').checked;
+      const errEl = document.getElementById('login-error');
 
       if (!email || !password) {
         errEl.textContent = 'Please enter both email and password.';
@@ -104,15 +116,15 @@
         return;
       }
 
-      loginWithCredentials(email, password);
+      performLogin(email, password, remember);
     });
 
     document.getElementById('demo-reporter').addEventListener('click', () => {
-      loginWithCredentials('ama.mensah@civiclink.edu', 'ReporterPass123!');
+      performLogin('ama.mensah@civiclink.edu', 'ReporterPass123!', true);
     });
 
     document.getElementById('demo-admin').addEventListener('click', () => {
-      loginWithCredentials('admin@civiclink.edu', 'AdminPass123!');
+      performLogin('admin@civiclink.edu', 'AdminPass123!', true);
     });
   </script>
 </body>

@@ -13,15 +13,15 @@
     <div class="container">
       <div class="page-header">
         <div>
-          <h1>My Submitted Reports</h1>
-          <p>Track current status and review the full status history for your reports.</p>
+          <h1>My Reports</h1>
+          <p>View and filter all problem reports you have personally submitted.</p>
         </div>
-        <a class="btn btn-primary" href="submit-report.html">+ Submit New Report</a>
+        <a class="btn btn-teal" href="submit-report.html">+ Submit Report</a>
       </div>
 
       <section class="card">
         <div class="filters-bar">
-          <input id="my-search" type="search" placeholder="Search by reference code or title..." />
+          <input id="my-search" type="search" placeholder="Search by reference number or title..." />
           <select id="my-status">
             <option value="">All statuses</option>
             <option value="Submitted">Submitted</option>
@@ -38,72 +38,33 @@
           </select>
         </div>
 
-        <div id="my-reports-container" class="report-cards"></div>
+        <div id="my-reports-container" class="report-cards">
+          <div class="loading-box"><span class="spinner"></span><span>Loading your reports...</span></div>
+        </div>
       </section>
     </div>
   </main>
 
-  <!-- History Modal -->
-  <div id="history-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-backdrop" id="modal-backdrop"></div>
-    <div class="modal-card card">
-      <div class="page-header" style="margin-bottom: 12px;">
-        <div>
-          <span id="modal-ref" class="ref-code"></span>
-          <h2 id="modal-title" style="margin: 4px 0 0;"></h2>
-        </div>
-        <button id="modal-close" class="btn btn-outline btn-sm" type="button">Close</button>
-      </div>
-      <div id="modal-body"></div>
-    </div>
-  </div>
-
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('my-reports');
-    let cachedReports = [];
+    let myReports = [];
 
-    async function fetchReports() {
-      const token = localStorage.getItem('civiclink_token');
-      if (token) {
-        try {
-          const res = await fetch('/api/reports/mine', {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok) {
-            const data = await res.json();
-            cachedReports = data.reports.map((r) => ({
-              id: r.id,
-              referenceCode: r.reference_code,
-              title: r.title,
-              description: r.description,
-              environment: r.environment,
-              category: r.category,
-              location: r.location_text || 'Not specified',
-              photoPath: r.photo_path || '',
-              status: r.status,
-              assignedTo: r.assignee_name || '',
-              createdAt: r.created_at,
-              updatedAt: r.updated_at || r.created_at,
-              fromApi: true,
-            }));
-            renderReports();
-            return;
-          }
-        } catch {
-          // Fallback to sample data if offline
-        }
+    async function loadMyReports() {
+      const auth = await CivicLinkApi.requireAuth();
+      if (!auth) return;
+
+      const container = document.getElementById('my-reports-container');
+      try {
+        const data = await CivicLinkApi.request('/api/reports/mine');
+        myReports = data.reports || [];
+        renderReports();
+      } catch (err) {
+        container.innerHTML = `<p class="alert alert-error">${CivicLinkNav.escapeHtml(err.message)}</p>`;
       }
-
-      const state = CivicLinkMock.getState();
-      const user = state.currentUser || { name: 'Ama Mensah', email: 'ama.mensah@civiclink.edu' };
-      cachedReports = state.reports.filter(
-        (r) => r.reporterEmail === user.email || r.reporterName === user.name
-      );
-      renderReports();
     }
 
     function renderReports() {
@@ -111,12 +72,12 @@
       const status = document.getElementById('my-status').value;
       const env = document.getElementById('my-env').value;
 
-      const filtered = cachedReports.filter((r) => {
+      const filtered = myReports.filter((r) => {
         if (status && r.status !== status) return false;
         if (env && r.environment !== env) return false;
         if (
           search &&
-          !r.referenceCode.toLowerCase().includes(search) &&
+          !r.reference_code.toLowerCase().includes(search) &&
           !r.title.toLowerCase().includes(search)
         ) {
           return false;
@@ -132,89 +93,32 @@
         return;
       }
 
+      const esc = CivicLinkNav.escapeHtml;
       filtered.forEach((r) => {
-        const esc = CivicLinkNav.escapeHtml;
         const card = document.createElement('div');
         card.className = 'report-card';
         card.innerHTML = `
           <div>
-            <span class="ref-code">${esc(r.referenceCode)}</span>
+            <span class="ref-code">${esc(r.reference_code)}</span>
             <h3>${esc(r.title)}</h3>
             <div class="report-meta">
-              ${esc(r.environment)} • ${esc(r.category)} • ${esc(r.location)} • Submitted ${esc(r.createdAt)} • Last updated ${esc(r.updatedAt || r.createdAt)}
-              ${r.assignedTo ? ` • Assigned: ${esc(r.assignedTo)}` : ''}
+              ${esc(r.category)} • ${esc(r.environment)} • Submitted: ${esc(CivicLinkApi.formatDate(r.created_at))}
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
-            <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${esc(r.status)}</span>
-            <button class="btn btn-outline btn-sm" type="button">View History</button>
+            <span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span>
+            <a class="btn btn-primary btn-sm" href="report-details.html?id=${r.id}">View Details</a>
           </div>
         `;
-        card.querySelector('button').addEventListener('click', () => openHistoryModal(r));
         container.appendChild(card);
       });
-    }
-
-    async function openHistoryModal(report) {
-      document.getElementById('modal-ref').textContent = report.referenceCode;
-      document.getElementById('modal-title').textContent = report.title;
-
-      let history = report.history || [];
-      if (report.fromApi) {
-        const token = localStorage.getItem('civiclink_token');
-        const res = await fetch(`/api/reports/${report.id}/history`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          history = data.history.map((h) => ({
-            oldStatus: h.old_status,
-            newStatus: h.new_status,
-            note: h.note || 'No note',
-            changedBy: h.changed_by_name,
-            changedAt: h.changed_at,
-          }));
-        }
-      }
-
-      const esc = CivicLinkNav.escapeHtml;
-      document.getElementById('modal-body').innerHTML = `
-        <p>${esc(report.description)}</p>
-        <p class="report-meta">
-          Status: <strong>${esc(report.status)}</strong> •
-          Environment: ${esc(report.environment)} •
-          Location: ${esc(report.location)} •
-          Last updated: <strong>${esc(report.updatedAt || report.createdAt)}</strong>
-        </p>
-        ${
-          report.photoPath
-            ? `<img src="${esc(report.photoPath)}" alt="Uploaded report photo" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border);margin-top:8px;" />`
-            : ''
-        }
-        <h3 style="margin:18px 0 8px;">Status History</h3>
-        <ul class="timeline">
-          ${history
-            .map((h) => {
-              const step = h.oldStatus ? `${h.oldStatus} → ${h.newStatus}` : h.newStatus;
-              return `<li><strong>${esc(step)}</strong> — ${esc(h.note)} <span class="form-hint">(${esc(h.changedBy)}, ${esc(h.changedAt)})</span></li>`;
-            })
-            .join('')}
-        </ul>
-      `;
-      document.getElementById('history-modal').classList.remove('hidden');
-    }
-
-    function closeModal() {
-      document.getElementById('history-modal').classList.add('hidden');
     }
 
     document.getElementById('my-search').addEventListener('input', renderReports);
     document.getElementById('my-status').addEventListener('change', renderReports);
     document.getElementById('my-env').addEventListener('change', renderReports);
-    document.getElementById('modal-close').addEventListener('click', closeModal);
-    document.getElementById('modal-backdrop').addEventListener('click', closeModal);
 
-    fetchReports();
+    loadMyReports();
   </script>
 </body>
 </html>

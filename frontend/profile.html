@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — CivicLink</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <h1>Account Profile</h1>
+          <p>Your registered CivicLink account details.</p>
+        </div>
+        <a class="btn btn-outline" href="dashboard.html">Back to Dashboard</a>
+      </div>
+
+      <section class="card" style="max-width: 620px;">
+        <div id="profile-loading" class="loading-box">
+          <span class="spinner"></span>
+          <span>Loading profile...</span>
+        </div>
+        <p id="profile-error" class="alert alert-error hidden"></p>
+        <div id="profile-body" class="hidden">
+          <div class="grid-2">
+            <div>
+              <div class="stat-label">Full Name</div>
+              <p id="prof-name" style="margin: 4px 0 16px; font-weight: 600;"></p>
+            </div>
+            <div>
+              <div class="stat-label">Role</div>
+              <p id="prof-role" style="margin: 4px 0 16px; font-weight: 600; text-transform: capitalize;"></p>
+            </div>
+            <div>
+              <div class="stat-label">Email Address</div>
+              <p id="prof-email" style="margin: 4px 0 16px;"></p>
+            </div>
+            <div>
+              <div class="stat-label">Phone Number</div>
+              <p id="prof-phone" style="margin: 4px 0 16px;"></p>
+            </div>
+          </div>
+          <div class="stat-label">Member Since</div>
+          <p id="prof-created" style="margin: 4px 0 0;"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    CivicLinkNav.initNav('profile');
+
+    async function loadProfile() {
+      const auth = await CivicLinkApi.requireAuth();
+      if (!auth) return;
+
+      document.getElementById('profile-loading').classList.add('hidden');
+      const user = auth.user;
+      document.getElementById('prof-name').textContent = user.full_name;
+      document.getElementById('prof-role').textContent = user.role;
+      document.getElementById('prof-email').textContent = user.email;
+      document.getElementById('prof-phone').textContent = user.phone || 'Not provided';
+      document.getElementById('prof-created').textContent = CivicLinkApi.formatDate(user.created_at);
+      document.getElementById('profile-body').classList.remove('hidden');
+    }
+
+    loadProfile();
+  </script>
+</body>
+</html>
