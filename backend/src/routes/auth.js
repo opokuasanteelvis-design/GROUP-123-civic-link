@@ -1,38 +1,11 @@
-const path = require('path');
-const fs = require('fs');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const multer = require('multer');
 const db = require('../db');
 const config = require('../config');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
-
-const PROFILE_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/profiles');
-fs.mkdirSync(PROFILE_UPLOAD_DIR, { recursive: true });
-
-const profileStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, PROFILE_UPLOAD_DIR),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
-    const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
-    cb(null, `user-${req.user.id}-${Date.now()}${safeExt}`);
-  },
-});
-
-const profileUpload = multer({
-  storage: profileStorage,
-  limits: { fileSize: 3 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    if (!allowed.includes(file.mimetype)) {
-      return cb(new Error('Only JPG, PNG, WEBP, or GIF images are allowed.'));
-    }
-    return cb(null, true);
-  },
-});
 
 function signToken(user) {
   return jwt.sign(
@@ -80,7 +53,6 @@ router.post('/register', async (req, res, next) => {
       full_name: fullName,
       email,
       phone,
-      profile_photo: null,
       role: 'reporter',
     };
 
@@ -101,7 +73,7 @@ router.post('/login', async (req, res, next) => {
     }
 
     const rows = await db.query(
-      'SELECT id, full_name, email, password_hash, phone, profile_photo, role FROM users WHERE email = ?',
+      'SELECT id, full_name, email, password_hash, phone, role FROM users WHERE email = ?',
       [email]
     );
     if (rows.length === 0) {
@@ -119,7 +91,6 @@ router.post('/login', async (req, res, next) => {
       full_name: found.full_name,
       email: found.email,
       phone: found.phone,
-      profile_photo: found.profile_photo || null,
       role: found.role,
     };
 
@@ -133,31 +104,12 @@ router.post('/login', async (req, res, next) => {
 router.get('/me', requireAuth, async (req, res, next) => {
   try {
     const rows = await db.query(
-      'SELECT id, full_name, email, phone, profile_photo, role, created_at FROM users WHERE id = ?',
+      'SELECT id, full_name, email, phone, role, created_at FROM users WHERE id = ?',
       [req.user.id]
     );
     if (rows.length === 0) {
       return res.status(404).json({ error: 'User not found.' });
     }
-    return res.json({ user: rows[0] });
-  } catch (err) {
-    return next(err);
-  }
-});
-
-router.post('/profile-photo', requireAuth, profileUpload.single('photo'), async (req, res, next) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: 'Please select an image file to upload.' });
-    }
-
-    const photoPath = `/uploads/profiles/${req.file.filename}`;
-    await db.execute('UPDATE users SET profile_photo = ? WHERE id = ?', [photoPath, req.user.id]);
-
-    const rows = await db.query(
-      'SELECT id, full_name, email, phone, profile_photo, role, created_at FROM users WHERE id = ?',
-      [req.user.id]
-    );
     return res.json({ user: rows[0] });
   } catch (err) {
     return next(err);

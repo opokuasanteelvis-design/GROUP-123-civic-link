@@ -27,17 +27,6 @@ router.get('/assignees', async (_req, res, next) => {
   }
 });
 
-router.get('/users', async (_req, res, next) => {
-  try {
-    const users = await db.query(
-      'SELECT id, full_name, email, phone, profile_photo, role, created_at FROM users ORDER BY created_at DESC, id DESC'
-    );
-    return res.json({ users });
-  } catch (err) {
-    return next(err);
-  }
-});
-
 router.get('/reports', async (req, res, next) => {
   try {
     const conditions = [];

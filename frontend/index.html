@@ -11,160 +11,93 @@
 
   <main class="page-main">
     <div class="container">
-      <!-- Hero Section -->
       <section class="hero">
-        <span class="hero-badge">University &amp; Community Civic Platform</span>
-        <h1>Report local problems clearly. Track every step to resolution.</h1>
+        <span class="hero-badge">Campus &amp; Community Reporting Platform</span>
+        <h1>Report local problems once. Track every step to resolution.</h1>
         <p>
-          CivicLink gives students, staff, and community residents a structured, transparent way to
-          report non-emergency infrastructure issues and follow verified updates from submission to completion.
+          CivicLink gives students, staff, and community residents a single structured place to report
+          non-emergency infrastructure issues—from faulty streetlights to leaking pipes—and follow
+          verified status updates.
         </p>
         <div class="hero-cta">
-          <a class="btn btn-teal" href="submit-report.html">Report a Problem</a>
-          <a class="btn btn-white" href="register.html">Create Account</a>
+          <a class="btn btn-white" href="submit-report.html">Submit a Report</a>
+          <a class="btn btn-white-outline" href="register.html">Create Account</a>
           <a class="btn btn-white-outline" href="login.html">Sign In</a>
         </div>
       </section>
 
-      <!-- How CivicLink Works -->
-      <section style="margin-bottom: 32px;">
-        <div class="page-header" style="margin-bottom: 16px;">
-          <div>
-            <h2 style="margin: 0 0 4px; color: var(--navy);">How CivicLink Works</h2>
-            <p class="form-hint">Three simple steps from reporting an issue to verified resolution.</p>
-          </div>
+      <section class="grid-4" style="margin-bottom: 32px;">
+        <div class="stat-card">
+          <div class="stat-label">Total Sample Reports</div>
+          <div class="stat-value" id="hero-total">4</div>
         </div>
-        <div class="grid-3">
-          <article class="card">
-            <span class="badge badge-submitted" style="margin-bottom: 10px;">Step 1</span>
-            <h3 style="margin: 0 0 6px;">Submit Report Details</h3>
-            <p class="form-hint" style="margin: 0;">
-              Choose Campus or Community, select a category, describe the issue, and attach an optional
-              location and photograph.
-            </p>
-          </article>
-          <article class="card">
-            <span class="badge badge-assigned" style="margin-bottom: 10px;">Step 2</span>
-            <h3 style="margin: 0 0 6px;">Receive a Reference Code</h3>
-            <p class="form-hint" style="margin: 0;">
-              CivicLink generates a unique tracking code (such as <code>CL-2026-XXXXXX</code>) and
-              records your submission in the database.
-            </p>
-          </article>
-          <article class="card">
-            <span class="badge badge-resolved" style="margin-bottom: 10px;">Step 3</span>
-            <h3 style="margin: 0 0 6px;">Track Progress &amp; History</h3>
-            <p class="form-hint" style="margin: 0;">
-              Administrators assign teams and update statuses with notes while you follow the live
-              progress timeline and SMS notifications.
-            </p>
-          </article>
+        <div class="stat-card">
+          <div class="stat-label">In Progress</div>
+          <div class="stat-value" id="hero-progress">1</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Resolved</div>
+          <div class="stat-value" id="hero-resolved">1</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg. Tracking</div>
+          <div class="stat-value">100%</div>
         </div>
       </section>
 
-      <!-- Features Section -->
-      <section style="margin-bottom: 32px;">
-        <div class="page-header" style="margin-bottom: 16px;">
-          <div>
-            <h2 style="margin: 0 0 4px; color: var(--navy);">Platform Features</h2>
-            <p class="form-hint">Built for accountability, security, and mobile accessibility.</p>
-          </div>
-        </div>
-        <div class="grid-4">
-          <div class="card">
-            <h3 style="margin: 0 0 6px; font-size: 1rem;">Role-Based Access</h3>
-            <p class="form-hint" style="margin: 0;">Separate reporter and administrator portals with server-side authorization.</p>
-          </div>
-          <div class="card">
-            <h3 style="margin: 0 0 6px; font-size: 1rem;">Audit Status History</h3>
-            <p class="form-hint" style="margin: 0;">Every status transition logs timestamps, responsible staff, and notes.</p>
-          </div>
-          <div class="card">
-            <h3 style="margin: 0 0 6px; font-size: 1rem;">SMS Sandbox Alerts</h3>
-            <p class="form-hint" style="margin: 0;">Africa's Talking sandbox notifications on submission and status updates.</p>
-          </div>
-          <div class="card">
-            <h3 style="margin: 0 0 6px; font-size: 1rem;">Mobile Friendly</h3>
-            <p class="form-hint" style="margin: 0;">Responsive layouts designed for phones, tablets, and desktop browsers.</p>
-          </div>
-        </div>
+      <section class="grid-3" style="margin-bottom: 32px;">
+        <article class="card">
+          <h3>1. Submit with Details</h3>
+          <p class="form-hint">
+            Choose Campus or Community, pick a category, describe the issue, and attach an optional
+            location or photo.
+          </p>
+        </article>
+        <article class="card">
+          <h3>2. Get a Reference Code</h3>
+          <p class="form-hint">
+            Every accepted report receives a unique code (like <code>CL-2026-0001</code>) so nothing
+            is lost in informal chat groups.
+          </p>
+        </article>
+        <article class="card">
+          <h3>3. Track Full History</h3>
+          <p class="form-hint">
+            Follow every administrative review, assignment, and status change with timestamps and
+            optional SMS notifications.
+          </p>
+        </article>
       </section>
 
-      <!-- Recent Reports Section -->
       <section class="card">
-        <div class="page-header" style="margin-bottom: 14px;">
+        <div class="page-header" style="margin-bottom: 12px;">
           <div>
-            <h2 style="margin: 0 0 4px; color: var(--navy);">Recent Reports</h2>
-            <p class="form-hint" id="recent-subtitle">Sign in to view your latest submitted reports from the database.</p>
+            <h2 style="margin: 0 0 4px;">Quick Demo Navigation</h2>
+            <p class="form-hint">Explore all 7 CivicLink pages powered by in-browser sample data.</p>
           </div>
-          <a id="recent-cta" class="btn btn-outline btn-sm" href="login.html">Sign In to View</a>
+          <div class="nav-actions">
+            <a class="btn btn-primary btn-sm" href="dashboard.html">Open User Dashboard</a>
+            <a class="btn btn-accent btn-sm" href="admin-dashboard.html">Open Admin Dashboard</a>
+          </div>
         </div>
-        <div id="home-recent-list" class="report-cards"></div>
       </section>
     </div>
   </main>
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/api.js"></script>
+  <script src="js/mock-data.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('home');
-
-    async function loadRecentForHome() {
-      const user = CivicLinkApi.getStoredUser();
-      const token = CivicLinkApi.getToken();
-      const listEl = document.getElementById('home-recent-list');
-      const subtitle = document.getElementById('recent-subtitle');
-      const cta = document.getElementById('recent-cta');
-
-      if (!token || !user) {
-        listEl.innerHTML = '<p class="form-hint">Reports are private to authenticated accounts. <a href="login.html">Sign in</a> or <a href="register.html">register</a> to submit and track reports.</p>';
-        return;
-      }
-
-      subtitle.textContent = user.role === 'admin'
-        ? 'Latest reports across the platform.'
-        : 'Your latest submitted reports.';
-      cta.href = user.role === 'admin' ? 'admin-dashboard.html' : 'my-reports.html';
-      cta.textContent = user.role === 'admin' ? 'Open Admin Dashboard' : 'View All My Reports';
-
-      listEl.innerHTML = '<div class="loading-box"><span class="spinner"></span><span>Loading recent reports...</span></div>';
-
-      try {
-        const endpoint = user.role === 'admin' ? '/api/admin/reports' : '/api/reports/mine';
-        const data = await CivicLinkApi.request(endpoint, { skipAuthRedirect: true });
-        const reports = data.reports || [];
-        listEl.innerHTML = '';
-
-        if (reports.length === 0) {
-          listEl.innerHTML = '<p class="form-hint">No reports submitted yet. <a href="submit-report.html">Submit your first report</a>.</p>';
-          return;
-        }
-
-        const esc = CivicLinkNav.escapeHtml;
-        reports.slice(0, 3).forEach((r) => {
-          const card = document.createElement('div');
-          card.className = 'report-card';
-          card.innerHTML = `
-            <div>
-              <span class="ref-code">${esc(r.reference_code)}</span>
-              <h3>${esc(r.title)}</h3>
-              <div class="report-meta">${esc(r.environment)} • ${esc(r.category)} • ${esc(CivicLinkApi.formatDate(r.created_at))}</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span>
-              <a class="btn btn-outline btn-sm" href="report-details.html?id=${r.id}">View Details</a>
-            </div>
-          `;
-          listEl.appendChild(card);
-        });
-      } catch (err) {
-        listEl.innerHTML = `<p class="alert alert-error">${CivicLinkNav.escapeHtml(err.message)}</p>`;
-      }
-    }
-
-    loadRecentForHome();
+    const reports = CivicLinkMock.getState().reports;
+    document.getElementById('hero-total').textContent = reports.length;
+    document.getElementById('hero-progress').textContent = reports.filter(
+      (r) => r.status === 'In Progress' || r.status === 'Under Review' || r.status === 'Assigned'
+    ).length;
+    document.getElementById('hero-resolved').textContent = reports.filter(
+      (r) => r.status === 'Resolved'
+    ).length;
   </script>
 </body>
 </html>

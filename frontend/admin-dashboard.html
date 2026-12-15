@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Dashboard — CivicLink</title>
+  <title>Administrator Dashboard — CivicLink</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -14,7 +14,7 @@
       <div class="page-header">
         <div>
           <h1>Administrator Dashboard</h1>
-          <p>Monitor all reports, assign administrators, and update resolution status.</p>
+          <p>Review incoming reports, assign responsible personnel, and update resolution statuses.</p>
         </div>
         <button id="refresh-btn" class="btn btn-outline btn-sm" type="button">Refresh Queue</button>
       </div>
@@ -24,26 +24,26 @@
       <div id="adm-content">
         <section class="grid-4" style="margin-bottom: 24px;">
           <div class="stat-card">
-            <div class="stat-label">Total Reports</div>
-            <div class="stat-value" id="adm-total">—</div>
+            <div class="stat-label">All Reports</div>
+            <div class="stat-value" id="adm-total">0</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Pending Reports</div>
-            <div class="stat-value" id="adm-pending">—</div>
+            <div class="stat-label">New / Under Review</div>
+            <div class="stat-value" id="adm-new">0</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Assigned Reports</div>
-            <div class="stat-value" id="adm-assigned">—</div>
+            <div class="stat-label">Assigned / Active</div>
+            <div class="stat-value" id="adm-active">0</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Resolved Reports</div>
-            <div class="stat-value" id="adm-resolved">—</div>
+            <div class="stat-label">Resolved</div>
+            <div class="stat-value" id="adm-resolved">0</div>
           </div>
         </section>
 
-        <section id="manage" class="card">
+        <section class="card">
           <div class="filters-bar">
-            <input id="adm-search" type="search" placeholder="Search ref number, title, category, reporter..." />
+            <input id="adm-search" type="search" placeholder="Search ref code, title, category, reporter..." />
             <select id="adm-status">
               <option value="">All statuses</option>
               <option value="Submitted">Submitted</option>
@@ -60,22 +60,17 @@
             </select>
           </div>
 
-          <div id="adm-loading" class="loading-box">
-            <span class="spinner"></span>
-            <span>Loading reports queue...</span>
-          </div>
-
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Reference</th>
-                  <th>Report</th>
+                  <th>Ref Code</th>
+                  <th>Issue</th>
                   <th>Environment</th>
                   <th>Reporter</th>
                   <th>Assigned To</th>
                   <th>Status</th>
-                  <th>Actions</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="adm-table-body"></tbody>
@@ -86,7 +81,7 @@
     </div>
   </main>
 
-  <!-- Admin Assign & Update Modal -->
+  <!-- Admin Review & Update Modal -->
   <div id="admin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adm-modal-title">
     <div class="modal-backdrop" id="adm-backdrop"></div>
     <div class="modal-card card">
@@ -103,33 +98,46 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/api.js"></script>
+  <script src="js/mock-data.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('admin');
 
+    const token = localStorage.getItem('civiclink_token');
+    if (!token) {
+      window.location.href = 'login.html';
+    }
+
     let assignees = [];
+    let currentReports = [];
 
-    async function initAdminPage() {
-      const auth = await CivicLinkApi.requireAuth('admin');
-      if (!auth) return;
-
-      if (auth.unauthorized) {
-        document.getElementById('adm-content').classList.add('hidden');
-        const err = document.getElementById('adm-access-error');
-        err.innerHTML = 'Access denied: Administrator role required. <a href="dashboard.html">Return to User Dashboard</a>.';
-        err.classList.remove('hidden');
-        return;
+    async function apiRequest(path, options = {}) {
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        ...(options.headers || {}),
+      };
+      if (options.body && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
       }
-
-      loadAdminDashboard();
+      const res = await fetch(path, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        localStorage.removeItem('civiclink_token');
+        window.location.href = 'login.html';
+        return null;
+      }
+      if (!res.ok) {
+        const err = new Error(data.error || `Request failed (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
     }
 
     async function loadAdminDashboard() {
       const accessErr = document.getElementById('adm-access-error');
-      const loading = document.getElementById('adm-loading');
+      const content = document.getElementById('adm-content');
       accessErr.classList.add('hidden');
-      loading.classList.remove('hidden');
 
       try {
         const params = new URLSearchParams();
@@ -141,35 +149,35 @@
         if (env) params.set('environment', env);
 
         const [assigneesData, reportsData] = await Promise.all([
-          CivicLinkApi.request('/api/admin/assignees'),
-          CivicLinkApi.request(`/api/admin/reports?${params.toString()}`),
+          apiRequest('/api/admin/assignees'),
+          apiRequest(`/api/admin/reports?${params.toString()}`),
         ]);
+        if (!assigneesData || !reportsData) return;
 
-        loading.classList.add('hidden');
-        assignees = assigneesData.assignees || [];
-        const reports = reportsData.reports || [];
+        assignees = assigneesData.assignees;
+        currentReports = reportsData.reports;
 
-        document.getElementById('adm-total').textContent = reports.length;
-        document.getElementById('adm-pending').textContent = reports.filter(
+        document.getElementById('adm-total').textContent = currentReports.length;
+        document.getElementById('adm-new').textContent = currentReports.filter(
           (r) => r.status === 'Submitted' || r.status === 'Under Review'
         ).length;
-        document.getElementById('adm-assigned').textContent = reports.filter(
-          (r) => Boolean(r.assigned_to)
+        document.getElementById('adm-active').textContent = currentReports.filter(
+          (r) => r.status === 'Assigned' || r.status === 'In Progress'
         ).length;
-        document.getElementById('adm-resolved').textContent = reports.filter(
+        document.getElementById('adm-resolved').textContent = currentReports.filter(
           (r) => r.status === 'Resolved'
         ).length;
 
         const tbody = document.getElementById('adm-table-body');
         tbody.innerHTML = '';
 
-        if (reports.length === 0) {
+        if (currentReports.length === 0) {
           tbody.innerHTML = '<tr><td colspan="7" class="form-hint">No matching reports found.</td></tr>';
           return;
         }
 
-        const esc = CivicLinkNav.escapeHtml;
-        reports.forEach((r) => {
+        currentReports.forEach((r) => {
+          const esc = CivicLinkNav.escapeHtml;
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td><span class="ref-code">${esc(r.reference_code)}</span></td>
@@ -180,33 +188,33 @@
             <td>${esc(r.environment)}</td>
             <td>${esc(r.reporter_name)}</td>
             <td>${r.assignee_name ? esc(r.assignee_name) : '<span class="form-hint">Unassigned</span>'}</td>
-            <td><span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span></td>
-            <td>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="btn btn-teal btn-sm manage-btn" type="button">Update</button>
-                <a class="btn btn-outline btn-sm" href="report-details.html?id=${r.id}">Details</a>
-              </div>
-            </td>
+            <td><span class="${CivicLinkMock.statusBadgeClass(r.status)}">${esc(r.status)}</span></td>
+            <td><button class="btn btn-primary btn-sm" type="button">Manage</button></td>
           `;
-          tr.querySelector('.manage-btn').addEventListener('click', () => openAdminModal(r.id));
+          tr.querySelector('button').addEventListener('click', () => openAdminModal(r.id));
           tbody.appendChild(tr);
         });
       } catch (err) {
-        loading.classList.add('hidden');
-        accessErr.textContent = err.message;
-        accessErr.classList.remove('hidden');
+        if (err.status === 403) {
+          content.classList.add('hidden');
+          accessErr.innerHTML = 'Administrator access required. <a href="login.html">Sign in as an Administrator</a> to manage reports.';
+          accessErr.classList.remove('hidden');
+        } else {
+          accessErr.textContent = err.message;
+          accessErr.classList.remove('hidden');
+        }
       }
     }
 
     async function openAdminModal(reportId) {
       const body = document.getElementById('adm-modal-body');
       document.getElementById('admin-modal').classList.remove('hidden');
-      body.innerHTML = '<div class="loading-box"><span class="spinner"></span><span>Loading report...</span></div>';
+      body.textContent = 'Loading report details...';
 
       try {
         const [{ report }, { history }] = await Promise.all([
-          CivicLinkApi.request(`/api/reports/${reportId}`),
-          CivicLinkApi.request(`/api/reports/${reportId}/history`),
+          apiRequest(`/api/reports/${reportId}`),
+          apiRequest(`/api/reports/${reportId}/history`),
         ]);
 
         document.getElementById('adm-modal-ref').textContent = report.reference_code;
@@ -219,11 +227,16 @@
             Reporter: <strong>${esc(report.reporter_name)}</strong> (${esc(report.reporter_email)}) •
             ${esc(report.environment)} • ${esc(report.category)} • ${esc(report.location_text || 'Not specified')}
           </p>
+          ${
+            report.photo_path
+              ? `<img src="${esc(report.photo_path)}" alt="Uploaded report photo" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border);margin-top:8px;" />`
+              : ''
+          }
 
           <form id="adm-update-form" class="form-stack" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
             <div class="grid-2">
               <label class="field">
-                Update Status
+                New Status
                 <select id="upd-status">
                   ${['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved', 'Rejected']
                     .map((s) => `<option value="${s}" ${s === report.status ? 'selected' : ''}>${s}</option>`)
@@ -231,24 +244,24 @@
                 </select>
               </label>
               <label class="field">
-                Assign to Administrator
+                Assign Personnel
                 <select id="upd-assignee">
                   <option value="">Unassigned</option>
                   ${assignees
                     .map(
                       (a) =>
-                        `<option value="${a.id}" ${a.id === report.assigned_to ? 'selected' : ''}>${esc(a.full_name)}</option>`
+                        `<option value="${a.id}" ${a.id === report.assigned_to ? 'selected' : ''}>${esc(a.full_name)} (${esc(a.email)})</option>`
                     )
                     .join('')}
                 </select>
               </label>
             </div>
             <label class="field">
-              Administrative Note (required if Rejected)
-              <textarea id="upd-note" rows="2" placeholder="Add status note or rejection reason..."></textarea>
+              Administrative Note (required when rejecting)
+              <textarea id="upd-note" rows="2" placeholder="Explain the action taken, assignment details, or rejection reason..."></textarea>
             </label>
             <p id="upd-msg" class="alert hidden"></p>
-            <button id="upd-submit" class="btn btn-teal" type="submit">Save Update</button>
+            <button class="btn btn-primary" type="submit">Save Update</button>
           </form>
 
           <h3 style="margin:18px 0 8px;">Status History</h3>
@@ -256,7 +269,7 @@
             ${history
               .map((h) => {
                 const step = h.old_status ? `${h.old_status} → ${h.new_status}` : h.new_status;
-                return `<li><strong>${esc(step)}</strong> — ${esc(h.note || 'No note')} <span class="form-hint">(${esc(h.changed_by_name)}, ${esc(CivicLinkApi.formatDate(h.changed_at))})</span></li>`;
+                return `<li><strong>${esc(step)}</strong> — ${esc(h.note || 'No note')} <span class="form-hint">(${esc(h.changed_by_name)}, ${esc(h.changed_at)})</span></li>`;
               })
               .join('')}
           </ul>
@@ -268,20 +281,16 @@
           const assignedTo = document.getElementById('upd-assignee').value;
           const note = document.getElementById('upd-note').value.trim();
           const msg = document.getElementById('upd-msg');
-          const btn = document.getElementById('upd-submit');
           msg.className = 'alert hidden';
 
           if (newStatus === 'Rejected' && !note) {
             msg.className = 'alert alert-error';
-            msg.textContent = 'Please provide an administrative note when rejecting a report.';
+            msg.textContent = 'Please provide a reason when rejecting a report.';
             return;
           }
 
-          btn.disabled = true;
-          btn.textContent = 'Saving...';
-
           try {
-            const res = await CivicLinkApi.request(`/api/admin/reports/${report.id}`, {
+            const res = await apiRequest(`/api/admin/reports/${report.id}`, {
               method: 'PATCH',
               body: JSON.stringify({
                 status: newStatus,
@@ -289,26 +298,25 @@
                 note,
               }),
             });
+            if (!res) return;
             await loadAdminDashboard();
             await openAdminModal(report.id);
             const updatedMsg = document.getElementById('upd-msg');
             if (updatedMsg && res.sms) {
               updatedMsg.className = 'alert alert-success';
               updatedMsg.textContent = res.sms.simulated
-                ? `Updated! SMS: Simulated locally (${res.sms.reason || 'mock mode'}).`
+                ? `Status saved. SMS Notification: Simulated locally (${res.sms.reason || 'mock mode'}).`
                 : res.sms.delivered
-                  ? "Updated! SMS sent via Africa's Talking Sandbox."
-                  : `Updated! SMS failed (${res.sms.error}), status change saved.`;
+                  ? "Status saved. SMS Notification: Sent via Africa's Talking Sandbox."
+                  : `Status saved. SMS Notification failed (${res.sms.error}), report update preserved.`;
             }
           } catch (err) {
             msg.className = 'alert alert-error';
             msg.textContent = err.message;
-            btn.disabled = false;
-            btn.textContent = 'Save Update';
           }
         });
       } catch (err) {
-        body.innerHTML = `<p class="alert alert-error">${CivicLinkNav.escapeHtml(err.message)}</p>`;
+        body.innerHTML = `<p class="alert alert-error">${err.message}</p>`;
       }
     }
 
@@ -323,7 +331,7 @@
     document.getElementById('adm-close').addEventListener('click', closeAdminModal);
     document.getElementById('adm-backdrop').addEventListener('click', closeAdminModal);
 
-    initAdminPage();
+    loadAdminDashboard();
   </script>
 </body>
 </html>

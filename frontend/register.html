@@ -13,9 +13,9 @@
     <div class="container">
       <div class="auth-wrapper">
         <div class="card">
-          <h1 style="margin: 0 0 6px; font-size: 1.5rem; color: var(--navy);">Create a Reporter Account</h1>
+          <h1 style="margin: 0 0 6px; font-size: 1.5rem;">Create a Reporter Account</h1>
           <p class="form-hint" style="margin: 0 0 20px;">
-            Register to submit campus or community problem reports and track their resolution.
+            Register to submit campus or community problem reports and track their progress.
           </p>
 
           <form id="register-form" class="form-stack" novalidate>
@@ -25,7 +25,7 @@
             </label>
 
             <label class="field">
-              Email address
+              University or community email
               <input id="reg-email" type="email" required placeholder="kwame@civiclink.edu" />
             </label>
 
@@ -47,7 +47,7 @@
             <p id="reg-error" class="alert alert-error hidden" role="alert"></p>
             <p id="reg-success" class="alert alert-success hidden" role="status"></p>
 
-            <button id="reg-submit" class="btn btn-teal" type="submit">Create Account</button>
+            <button class="btn btn-primary" type="submit">Create account</button>
           </form>
 
           <p class="form-hint" style="margin: 18px 0 0; text-align: center;">
@@ -60,7 +60,7 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/api.js"></script>
+  <script src="js/mock-data.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('register');
@@ -69,17 +69,16 @@
       e.preventDefault();
       const errEl = document.getElementById('reg-error');
       const okEl = document.getElementById('reg-success');
-      const btn = document.getElementById('reg-submit');
       errEl.classList.add('hidden');
       okEl.classList.add('hidden');
 
-      const fullName = document.getElementById('reg-name').value.trim();
+      const name = document.getElementById('reg-name').value.trim();
       const email = document.getElementById('reg-email').value.trim();
       const phone = document.getElementById('reg-phone').value.trim();
       const password = document.getElementById('reg-password').value;
       const confirm = document.getElementById('reg-confirm').value;
 
-      if (fullName.length < 2) {
+      if (name.length < 2) {
         errEl.textContent = 'Please enter your full name (at least 2 characters).';
         errEl.classList.remove('hidden');
         return;
@@ -105,35 +104,37 @@
         return;
       }
 
-      btn.disabled = true;
-      btn.textContent = 'Creating account...';
-
       try {
-        const data = await CivicLinkApi.request('/api/auth/register', {
+        const res = await fetch('/api/auth/register', {
           method: 'POST',
-          skipAuthRedirect: true,
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            full_name: fullName,
+            full_name: name,
             email,
             phone,
             password,
           }),
         });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Registration failed.');
+        }
 
-        CivicLinkApi.saveSession(data.token, data.user, true);
-        okEl.textContent = `Welcome, ${data.user.full_name}! Account created. Redirecting to Dashboard...`;
+        localStorage.setItem('civiclink_token', data.token);
+        CivicLinkMock.setCurrentUser({
+          name: data.user.full_name,
+          email: data.user.email,
+          role: data.user.role,
+        });
+
+        okEl.textContent = `Welcome, ${data.user.full_name}! Account created. Redirecting to User Dashboard...`;
         okEl.classList.remove('hidden');
         setTimeout(() => {
           window.location.href = 'dashboard.html';
         }, 700);
       } catch (err) {
-        errEl.textContent =
-          err.message === 'Failed to fetch'
-            ? 'Cannot reach the CivicLink backend. Ensure the server is running at http://localhost:3000.'
-            : err.message;
+        errEl.textContent = err.message;
         errEl.classList.remove('hidden');
-        btn.disabled = false;
-        btn.textContent = 'Create Account';
       }
     });
   </script>

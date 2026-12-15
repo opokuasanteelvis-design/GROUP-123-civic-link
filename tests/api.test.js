@@ -113,43 +113,6 @@ describe('CivicLink API Automated Tests (Jest + Supertest)', () => {
     expect(adminQueueAsAdmin.status).toBe(200);
   });
 
-  test('AUTH-03: allows authenticated user to upload a profile photo and rejects invalid file types', async () => {
-    const unauthRes = await request(app).post('/api/auth/profile-photo');
-    expect(unauthRes.status).toBe(401);
-
-    const invalidRes = await request(app)
-      .post('/api/auth/profile-photo')
-      .set('Authorization', `Bearer ${reporter1Token}`)
-      .attach('photo', Buffer.from('not-an-image'), {
-        filename: 'test.txt',
-        contentType: 'text/plain',
-      });
-    expect(invalidRes.status).toBe(400);
-
-    // 1x1 valid PNG bytes
-    const pngBytes = Buffer.from(
-      '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
-      'hex'
-    );
-
-    const uploadRes = await request(app)
-      .post('/api/auth/profile-photo')
-      .set('Authorization', `Bearer ${reporter1Token}`)
-      .attach('photo', pngBytes, {
-        filename: 'avatar.png',
-        contentType: 'image/png',
-      });
-
-    expect(uploadRes.status).toBe(200);
-    expect(uploadRes.body.user.profile_photo).toMatch(/^\/uploads\/profiles\/user-\d+-\d+\.png$/);
-
-    const meRes = await request(app)
-      .get('/api/auth/me')
-      .set('Authorization', `Bearer ${reporter1Token}`);
-    expect(meRes.status).toBe(200);
-    expect(meRes.body.user.profile_photo).toBe(uploadRes.body.user.profile_photo);
-  });
-
   test('TC-10: rejects unauthenticated access to protected report endpoints', async () => {
     const res = await request(app).get('/api/reports/mine');
     expect(res.status).toBe(401);
