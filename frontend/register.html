@@ -11,47 +11,50 @@
 
   <main class="page-main">
     <div class="container">
-      <div class="auth-wrapper">
+      <div class="auth-wrapper reveal">
         <div class="card">
-          <h1 style="margin: 0 0 6px; font-size: 1.5rem;">Create a Reporter Account</h1>
-          <p class="form-hint" style="margin: 0 0 20px;">
-            Register to submit campus or community problem reports and track their progress.
+          <span class="eyebrow">New Reporter Account</span>
+          <h1 style="margin: 0 0 6px; font-size: 1.7rem;">Create Your CivicLink Account</h1>
+          <p class="form-hint" style="margin: 0 0 22px;">
+            Register to submit campus or community problem reports and receive status updates.
           </p>
 
-          <form id="register-form" class="form-stack" novalidate>
-            <label class="field">
-              Full name
-              <input id="reg-name" type="text" required minlength="2" placeholder="e.g. Kwame Boateng" />
-            </label>
+          <form id="register-form" class="form-stack" aria-labelledby="reg-heading" novalidate>
+            <div class="field">
+              <label for="reg-name">Full name <span aria-hidden="true">*</span></label>
+              <input id="reg-name" name="full_name" type="text" autocomplete="name" required minlength="2" placeholder="e.g. Kwame Boateng" />
+            </div>
 
-            <label class="field">
-              University or community email
-              <input id="reg-email" type="email" required placeholder="kwame@civiclink.edu" />
-            </label>
+            <div class="field">
+              <label for="reg-email">University or community email <span aria-hidden="true">*</span></label>
+              <input id="reg-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="kwame@civiclink.edu" />
+            </div>
 
-            <label class="field">
-              Phone number
-              <input id="reg-phone" type="tel" required placeholder="+233 20 000 0000" />
-            </label>
+            <div class="field">
+              <label for="reg-phone">Phone number <span aria-hidden="true">*</span></label>
+              <input id="reg-phone" name="phone" type="tel" autocomplete="tel" aria-describedby="phone-help" required placeholder="+233 20 000 0000" />
+              <span id="phone-help" class="form-hint">Used for Africa's Talking SMS sandbox notifications.</span>
+            </div>
 
-            <label class="field">
-              Password
-              <input id="reg-password" type="password" required minlength="8" placeholder="Minimum 8 characters" />
-            </label>
+            <div class="field">
+              <label for="reg-password">Password <span aria-hidden="true">*</span></label>
+              <input id="reg-password" name="password" type="password" autocomplete="new-password" aria-describedby="pw-help" required minlength="8" placeholder="Minimum 8 characters" />
+              <span id="pw-help" class="form-hint">Stored as a secure bcrypt hash—never plain text.</span>
+            </div>
 
-            <label class="field">
-              Confirm password
-              <input id="reg-confirm" type="password" required minlength="8" placeholder="Re-enter password" />
-            </label>
+            <div class="field">
+              <label for="reg-confirm">Confirm password <span aria-hidden="true">*</span></label>
+              <input id="reg-confirm" name="confirm_password" type="password" autocomplete="new-password" required minlength="8" placeholder="Re-enter password" />
+            </div>
 
-            <p id="reg-error" class="alert alert-error hidden" role="alert"></p>
-            <p id="reg-success" class="alert alert-success hidden" role="status"></p>
+            <p id="reg-error" class="alert alert-error hidden" role="alert" aria-live="polite"></p>
+            <p id="reg-success" class="alert alert-success hidden" role="status" aria-live="polite"></p>
 
-            <button class="btn btn-primary" type="submit">Create account</button>
+            <button id="reg-submit" class="btn btn-accent" type="submit">Create Account</button>
           </form>
 
-          <p class="form-hint" style="margin: 18px 0 0; text-align: center;">
-            Already have an account? <a href="login.html">Sign in here</a>
+          <p class="form-hint" style="margin: 20px 0 0; text-align: center;">
+            Already registered? <a href="login.html">Sign in here</a>
           </p>
         </div>
       </div>
@@ -60,81 +63,102 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('register');
 
-    document.getElementById('register-form').addEventListener('submit', async (e) => {
+    const form = document.getElementById('register-form');
+    const fields = ['reg-name', 'reg-email', 'reg-phone', 'reg-password', 'reg-confirm'];
+
+    fields.forEach((id) => {
+      const input = document.getElementById(id);
+      input.addEventListener('blur', () => {
+        input.setAttribute('aria-invalid', String(!input.checkValidity()));
+      });
+      input.addEventListener('input', () => {
+        if (input.getAttribute('aria-invalid') === 'true' && input.checkValidity()) {
+          input.removeAttribute('aria-invalid');
+        }
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('reg-error');
       const okEl = document.getElementById('reg-success');
+      const btn = document.getElementById('reg-submit');
       errEl.classList.add('hidden');
       okEl.classList.add('hidden');
 
-      const name = document.getElementById('reg-name').value.trim();
+      const fullName = document.getElementById('reg-name').value.trim();
       const email = document.getElementById('reg-email').value.trim();
       const phone = document.getElementById('reg-phone').value.trim();
       const password = document.getElementById('reg-password').value;
       const confirm = document.getElementById('reg-confirm').value;
 
-      if (name.length < 2) {
+      if (fullName.length < 2) {
+        document.getElementById('reg-name').setAttribute('aria-invalid', 'true');
         errEl.textContent = 'Please enter your full name (at least 2 characters).';
         errEl.classList.remove('hidden');
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        document.getElementById('reg-email').setAttribute('aria-invalid', 'true');
         errEl.textContent = 'Please enter a valid email address.';
         errEl.classList.remove('hidden');
         return;
       }
       if (!phone) {
+        document.getElementById('reg-phone').setAttribute('aria-invalid', 'true');
         errEl.textContent = 'Please enter your phone number.';
         errEl.classList.remove('hidden');
         return;
       }
       if (password.length < 8) {
+        document.getElementById('reg-password').setAttribute('aria-invalid', 'true');
         errEl.textContent = 'Password must be at least 8 characters long.';
         errEl.classList.remove('hidden');
         return;
       }
       if (password !== confirm) {
+        document.getElementById('reg-confirm').setAttribute('aria-invalid', 'true');
         errEl.textContent = 'Passwords do not match.';
         errEl.classList.remove('hidden');
         return;
       }
 
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = 'Creating account...';
+
       try {
-        const res = await fetch('/api/auth/register', {
+        const data = await CivicLinkApi.request('/api/auth/register', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          skipAuthRedirect: true,
           body: JSON.stringify({
-            full_name: name,
+            full_name: fullName,
             email,
             phone,
             password,
           }),
         });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || 'Registration failed.');
-        }
 
-        localStorage.setItem('civiclink_token', data.token);
-        CivicLinkMock.setCurrentUser({
-          name: data.user.full_name,
-          email: data.user.email,
-          role: data.user.role,
-        });
-
-        okEl.textContent = `Welcome, ${data.user.full_name}! Account created. Redirecting to User Dashboard...`;
+        CivicLinkApi.saveSession(data.token, data.user);
+        okEl.textContent = `Welcome, ${data.user.full_name}! Redirecting to your dashboard...`;
         okEl.classList.remove('hidden');
         setTimeout(() => {
           window.location.href = 'dashboard.html';
-        }, 700);
+        }, 650);
       } catch (err) {
-        errEl.textContent = err.message;
+        errEl.textContent =
+          err.message === 'Failed to fetch'
+            ? 'Cannot reach the CivicLink backend. Open http://localhost:3000/register.html'
+            : err.message;
         errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.textContent = 'Create Account';
       }
     });
   </script>

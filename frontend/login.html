@@ -11,39 +11,36 @@
 
   <main class="page-main">
     <div class="container">
-      <div class="auth-wrapper">
+      <div class="auth-wrapper reveal">
         <div class="card">
-          <h1 style="margin: 0 0 6px; font-size: 1.5rem;">Sign in to CivicLink</h1>
-          <p class="form-hint" style="margin: 0 0 20px;">
-            Access your reporter dashboard or administrator queue.
+          <span class="eyebrow">Account Access</span>
+          <h1 style="margin: 0 0 6px; font-size: 1.7rem;">Sign in to CivicLink</h1>
+          <p class="form-hint" style="margin: 0 0 22px;">
+            Access your reporter dashboard or administrator review queue.
           </p>
 
           <form id="login-form" class="form-stack" novalidate>
-            <label class="field">
-              Email address
-              <input id="login-email" type="email" required placeholder="ama.mensah@civiclink.edu" />
-            </label>
+            <div class="field">
+              <label for="login-email">Email address <span aria-hidden="true">*</span></label>
+              <input id="login-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="ama.mensah@civiclink.edu" />
+            </div>
 
-            <label class="field">
-              Password
-              <input id="login-password" type="password" required placeholder="Enter your password" />
-            </label>
+            <div class="field">
+              <label for="login-password">Password <span aria-hidden="true">*</span></label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password" />
+            </div>
 
-            <p id="login-error" class="alert alert-error hidden" role="alert"></p>
-            <button class="btn btn-primary" type="submit">Sign in</button>
+            <p id="login-error" class="alert alert-error hidden" role="alert" aria-live="polite"></p>
+            <button id="login-submit" class="btn btn-primary" type="submit">Sign In</button>
           </form>
 
-          <div style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border);">
+          <div style="margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--stone-300);">
             <p class="form-hint" style="margin: 0 0 10px;">
-              <strong>Sample Demo Sign-In (no database required):</strong>
+              <strong>Demo Accounts (Seeded in Database):</strong>
             </p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button id="demo-reporter" class="btn btn-outline btn-sm" type="button">
-                Sign in as Reporter
-              </button>
-              <button id="demo-admin" class="btn btn-accent btn-sm" type="button">
-                Sign in as Administrator
-              </button>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button id="demo-reporter" class="btn btn-outline btn-sm" type="button">Sign in as Reporter</button>
+              <button id="demo-admin" class="btn btn-accent btn-sm" type="button">Sign in as Administrator</button>
             </div>
           </div>
 
@@ -57,38 +54,38 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('login');
 
     async function loginWithCredentials(email, password) {
       const errEl = document.getElementById('login-error');
+      const btn = document.getElementById('login-submit');
       errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = 'Signing in...';
 
       try {
-        const res = await fetch('/api/auth/login', {
+        const data = await CivicLinkApi.request('/api/auth/login', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          skipAuthRedirect: true,
           body: JSON.stringify({ email, password }),
         });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || 'Sign in failed.');
-        }
 
-        localStorage.setItem('civiclink_token', data.token);
-        CivicLinkMock.setCurrentUser({
-          name: data.user.full_name,
-          email: data.user.email,
-          role: data.user.role,
-        });
-
+        CivicLinkApi.saveSession(data.token, data.user);
         window.location.href =
           data.user.role === 'admin' ? 'admin-dashboard.html' : 'dashboard.html';
       } catch (err) {
-        errEl.textContent = err.message;
+        errEl.textContent =
+          err.message === 'Failed to fetch'
+            ? 'Cannot reach the CivicLink backend. Open http://localhost:3000/login.html'
+            : err.message;
         errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.textContent = 'Sign In';
       }
     }
 

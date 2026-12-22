@@ -11,10 +11,11 @@
 
   <main class="page-main">
     <div class="container">
-      <div class="page-header">
+      <div class="page-header reveal">
         <div>
+          <span class="eyebrow">Operations Queue</span>
           <h1>Administrator Dashboard</h1>
-          <p>Review incoming reports, assign responsible personnel, and update resolution statuses.</p>
+          <p>Review incoming reports, assign responsible personnel, and record status transitions.</p>
         </div>
         <button id="refresh-btn" class="btn btn-outline btn-sm" type="button">Refresh Queue</button>
       </div>
@@ -22,45 +23,53 @@
       <p id="adm-access-error" class="alert alert-error hidden" role="alert" style="margin-bottom: 20px;"></p>
 
       <div id="adm-content">
-        <section class="grid-4" style="margin-bottom: 24px;">
+        <section class="grid-4 reveal reveal-d1" style="margin-bottom: 24px;">
           <div class="stat-card">
             <div class="stat-label">All Reports</div>
-            <div class="stat-value" id="adm-total">0</div>
+            <div class="stat-value" id="adm-total">—</div>
           </div>
-          <div class="stat-card">
+          <div class="stat-card warm">
             <div class="stat-label">New / Under Review</div>
-            <div class="stat-value" id="adm-new">0</div>
+            <div class="stat-value" id="adm-new">—</div>
           </div>
-          <div class="stat-card">
+          <div class="stat-card accent">
             <div class="stat-label">Assigned / Active</div>
-            <div class="stat-value" id="adm-active">0</div>
+            <div class="stat-value" id="adm-active">—</div>
           </div>
-          <div class="stat-card">
+          <div class="stat-card success">
             <div class="stat-label">Resolved</div>
-            <div class="stat-value" id="adm-resolved">0</div>
+            <div class="stat-value" id="adm-resolved">—</div>
           </div>
         </section>
 
-        <section class="card">
-          <div class="filters-bar">
-            <input id="adm-search" type="search" placeholder="Search ref code, title, category, reporter..." />
-            <select id="adm-status">
-              <option value="">All statuses</option>
-              <option value="Submitted">Submitted</option>
-              <option value="Under Review">Under Review</option>
-              <option value="Assigned">Assigned</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Resolved">Resolved</option>
-              <option value="Rejected">Rejected</option>
-            </select>
-            <select id="adm-env">
-              <option value="">All environments</option>
-              <option value="Campus">Campus</option>
-              <option value="Community">Community</option>
-            </select>
+        <section class="card reveal reveal-d2">
+          <search>
+            <form class="filters-bar" onsubmit="return false;">
+              <input id="adm-search" type="search" autocapitalize="none" spellcheck="false" placeholder="Search ref code, title, category, reporter..." aria-label="Search admin reports" />
+              <select id="adm-status" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Under Review">Under Review</option>
+                <option value="Assigned">Assigned</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+              <select id="adm-env" aria-label="Filter by environment">
+                <option value="">All environments</option>
+                <option value="Campus">Campus</option>
+                <option value="Community">Community</option>
+              </select>
+            </form>
+          </search>
+
+          <div id="adm-loading" class="skeleton-stack" role="status" aria-label="Loading reports queue">
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
           </div>
 
-          <div class="table-wrap">
+          <div id="adm-table-wrap" class="table-wrap hidden">
             <table class="data-table">
               <thead>
                 <tr>
@@ -81,62 +90,45 @@
     </div>
   </main>
 
-  <!-- Admin Review & Update Modal -->
-  <div id="admin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adm-modal-title">
-    <div class="modal-backdrop" id="adm-backdrop"></div>
-    <div class="modal-card card">
-      <div class="page-header" style="margin-bottom: 12px;">
+  <!-- Native Accessible Admin Review & Update Dialog (Modern Web Guidance) -->
+  <dialog id="admin-dialog" class="civic-dialog" closedby="any" aria-labelledby="adm-modal-title">
+    <div class="dialog-inner">
+      <div class="page-header" style="margin-bottom: 14px;">
         <div>
           <span id="adm-modal-ref" class="ref-code"></span>
-          <h2 id="adm-modal-title" style="margin: 4px 0 0;"></h2>
+          <h1 id="adm-modal-title" style="margin: 8px 0 0; font-size: 1.45rem;"></h1>
         </div>
-        <button id="adm-close" class="btn btn-outline btn-sm" type="button">Close</button>
+        <form method="dialog">
+          <button class="btn btn-outline btn-sm" type="submit" autofocus>Close</button>
+        </form>
       </div>
       <div id="adm-modal-body"></div>
     </div>
-  </div>
+  </dialog>
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('admin');
 
-    const token = localStorage.getItem('civiclink_token');
-    if (!token) {
-      window.location.href = 'login.html';
-    }
+    const adminDialog = document.getElementById('admin-dialog');
+    CivicLinkApi.enableLightDismiss(adminDialog);
 
     let assignees = [];
-    let currentReports = [];
-
-    async function apiRequest(path, options = {}) {
-      const headers = {
-        Authorization: `Bearer ${token}`,
-        ...(options.headers || {}),
-      };
-      if (options.body && !headers['Content-Type']) {
-        headers['Content-Type'] = 'application/json';
-      }
-      const res = await fetch(path, { ...options, headers });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        localStorage.removeItem('civiclink_token');
-        window.location.href = 'login.html';
-        return null;
-      }
-      if (!res.ok) {
-        const err = new Error(data.error || `Request failed (${res.status})`);
-        err.status = res.status;
-        throw err;
-      }
-      return data;
-    }
 
     async function loadAdminDashboard() {
+      const token = CivicLinkApi.getToken();
+      if (!token) {
+        window.location.href = 'login.html';
+        return;
+      }
+
       const accessErr = document.getElementById('adm-access-error');
       const content = document.getElementById('adm-content');
+      const loading = document.getElementById('adm-loading');
+      const tableWrap = document.getElementById('adm-table-wrap');
       accessErr.classList.add('hidden');
 
       try {
@@ -148,14 +140,20 @@
         if (status) params.set('status', status);
         if (env) params.set('environment', env);
 
-        const [assigneesData, reportsData] = await Promise.all([
-          apiRequest('/api/admin/assignees'),
-          apiRequest(`/api/admin/reports?${params.toString()}`),
+        const [meData, assigneesData, reportsData] = await Promise.all([
+          CivicLinkApi.request('/api/auth/me'),
+          CivicLinkApi.request('/api/admin/assignees'),
+          CivicLinkApi.request(`/api/admin/reports?${params.toString()}`),
         ]);
-        if (!assigneesData || !reportsData) return;
 
-        assignees = assigneesData.assignees;
-        currentReports = reportsData.reports;
+        CivicLinkApi.saveSession(token, meData.user);
+        CivicLinkNav.initNav('admin');
+
+        loading.classList.add('hidden');
+        tableWrap.classList.remove('hidden');
+
+        assignees = assigneesData.assignees || [];
+        const currentReports = reportsData.reports || [];
 
         document.getElementById('adm-total').textContent = currentReports.length;
         document.getElementById('adm-new').textContent = currentReports.filter(
@@ -176,25 +174,26 @@
           return;
         }
 
+        const esc = CivicLinkNav.escapeHtml;
         currentReports.forEach((r) => {
-          const esc = CivicLinkNav.escapeHtml;
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td><span class="ref-code">${esc(r.reference_code)}</span></td>
             <td>
               <strong>${esc(r.title)}</strong>
-              <div class="form-hint">${esc(r.category)} • ${esc(r.location_text || 'Not specified')}</div>
+              <div class="form-hint">${esc(r.category)} · ${esc(r.location_text || 'Not specified')}</div>
             </td>
             <td>${esc(r.environment)}</td>
             <td>${esc(r.reporter_name)}</td>
             <td>${r.assignee_name ? esc(r.assignee_name) : '<span class="form-hint">Unassigned</span>'}</td>
-            <td><span class="${CivicLinkMock.statusBadgeClass(r.status)}">${esc(r.status)}</span></td>
+            <td><span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span></td>
             <td><button class="btn btn-primary btn-sm" type="button">Manage</button></td>
           `;
           tr.querySelector('button').addEventListener('click', () => openAdminModal(r.id));
           tbody.appendChild(tr);
         });
       } catch (err) {
+        loading.classList.add('hidden');
         if (err.status === 403) {
           content.classList.add('hidden');
           accessErr.innerHTML = 'Administrator access required. <a href="login.html">Sign in as an Administrator</a> to manage reports.';
@@ -208,13 +207,15 @@
 
     async function openAdminModal(reportId) {
       const body = document.getElementById('adm-modal-body');
-      document.getElementById('admin-modal').classList.remove('hidden');
-      body.textContent = 'Loading report details...';
+      body.innerHTML = '<div class="skeleton-stack"><div class="skeleton"></div></div>';
+      if (!adminDialog.open) {
+        adminDialog.showModal();
+      }
 
       try {
         const [{ report }, { history }] = await Promise.all([
-          apiRequest(`/api/reports/${reportId}`),
-          apiRequest(`/api/reports/${reportId}/history`),
+          CivicLinkApi.request(`/api/reports/${reportId}`),
+          CivicLinkApi.request(`/api/reports/${reportId}/history`),
         ]);
 
         document.getElementById('adm-modal-ref').textContent = report.reference_code;
@@ -222,30 +223,30 @@
 
         const esc = CivicLinkNav.escapeHtml;
         body.innerHTML = `
-          <p>${esc(report.description)}</p>
+          <p style="margin-top:0;">${esc(report.description)}</p>
           <p class="report-meta">
-            Reporter: <strong>${esc(report.reporter_name)}</strong> (${esc(report.reporter_email)}) •
-            ${esc(report.environment)} • ${esc(report.category)} • ${esc(report.location_text || 'Not specified')}
+            Reporter: <strong>${esc(report.reporter_name)}</strong> (${esc(report.reporter_email)}) ·
+            ${esc(report.environment)} · ${esc(report.category)} · ${esc(report.location_text || 'Not specified')}
           </p>
           ${
             report.photo_path
-              ? `<img src="${esc(report.photo_path)}" alt="Uploaded report photo" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border);margin-top:8px;" />`
+              ? `<img src="${esc(report.photo_path)}" alt="Uploaded report photo" style="max-width:100%;max-height:240px;border-radius:10px;border:1px solid var(--border-hairline);margin-top:8px;" />`
               : ''
           }
 
-          <form id="adm-update-form" class="form-stack" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <form id="adm-update-form" class="form-stack" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border-hairline);">
             <div class="grid-2">
-              <label class="field">
-                New Status
-                <select id="upd-status">
+              <div class="field">
+                <label for="upd-status">New Status</label>
+                <select id="upd-status" name="status">
                   ${['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved', 'Rejected']
                     .map((s) => `<option value="${s}" ${s === report.status ? 'selected' : ''}>${s}</option>`)
                     .join('')}
                 </select>
-              </label>
-              <label class="field">
-                Assign Personnel
-                <select id="upd-assignee">
+              </div>
+              <div class="field">
+                <label for="upd-assignee">Assign Personnel</label>
+                <select id="upd-assignee" name="assigned_to">
                   <option value="">Unassigned</option>
                   ${assignees
                     .map(
@@ -254,22 +255,22 @@
                     )
                     .join('')}
                 </select>
-              </label>
+              </div>
             </div>
-            <label class="field">
-              Administrative Note (required when rejecting)
-              <textarea id="upd-note" rows="2" placeholder="Explain the action taken, assignment details, or rejection reason..."></textarea>
-            </label>
-            <p id="upd-msg" class="alert hidden"></p>
-            <button class="btn btn-primary" type="submit">Save Update</button>
+            <div class="field">
+              <label for="upd-note">Administrative Note <span class="form-hint">(required when rejecting)</span></label>
+              <textarea id="upd-note" name="note" rows="2" placeholder="Explain the action taken, assignment details, or rejection reason..."></textarea>
+            </div>
+            <p id="upd-msg" class="alert hidden" role="status" aria-live="polite"></p>
+            <button id="upd-submit" class="btn btn-accent" type="submit">Save Update</button>
           </form>
 
-          <h3 style="margin:18px 0 8px;">Status History</h3>
+          <h2 style="margin:20px 0 8px;font-size:1.15rem;">Status History</h2>
           <ul class="timeline">
             ${history
               .map((h) => {
                 const step = h.old_status ? `${h.old_status} → ${h.new_status}` : h.new_status;
-                return `<li><strong>${esc(step)}</strong> — ${esc(h.note || 'No note')} <span class="form-hint">(${esc(h.changed_by_name)}, ${esc(h.changed_at)})</span></li>`;
+                return `<li><strong>${esc(step)}</strong> — ${esc(h.note || 'No note')} <span class="form-hint">(${esc(h.changed_by_name)}, ${esc(CivicLinkApi.formatDate(h.changed_at))})</span></li>`;
               })
               .join('')}
           </ul>
@@ -281,6 +282,7 @@
           const assignedTo = document.getElementById('upd-assignee').value;
           const note = document.getElementById('upd-note').value.trim();
           const msg = document.getElementById('upd-msg');
+          const btn = document.getElementById('upd-submit');
           msg.className = 'alert hidden';
 
           if (newStatus === 'Rejected' && !note) {
@@ -289,8 +291,12 @@
             return;
           }
 
+          btn.disabled = true;
+          btn.setAttribute('aria-busy', 'true');
+          btn.textContent = 'Saving update...';
+
           try {
-            const res = await apiRequest(`/api/admin/reports/${report.id}`, {
+            const res = await CivicLinkApi.request(`/api/admin/reports/${report.id}`, {
               method: 'PATCH',
               body: JSON.stringify({
                 status: newStatus,
@@ -298,7 +304,6 @@
                 note,
               }),
             });
-            if (!res) return;
             await loadAdminDashboard();
             await openAdminModal(report.id);
             const updatedMsg = document.getElementById('upd-msg');
@@ -313,23 +318,20 @@
           } catch (err) {
             msg.className = 'alert alert-error';
             msg.textContent = err.message;
+            btn.disabled = false;
+            btn.removeAttribute('aria-busy');
+            btn.textContent = 'Save Update';
           }
         });
       } catch (err) {
-        body.innerHTML = `<p class="alert alert-error">${err.message}</p>`;
+        body.innerHTML = `<p class="alert alert-error">${CivicLinkNav.escapeHtml(err.message)}</p>`;
       }
-    }
-
-    function closeAdminModal() {
-      document.getElementById('admin-modal').classList.add('hidden');
     }
 
     document.getElementById('adm-search').addEventListener('input', loadAdminDashboard);
     document.getElementById('adm-status').addEventListener('change', loadAdminDashboard);
     document.getElementById('adm-env').addEventListener('change', loadAdminDashboard);
     document.getElementById('refresh-btn').addEventListener('click', loadAdminDashboard);
-    document.getElementById('adm-close').addEventListener('click', closeAdminModal);
-    document.getElementById('adm-backdrop').addEventListener('click', closeAdminModal);
 
     loadAdminDashboard();
   </script>

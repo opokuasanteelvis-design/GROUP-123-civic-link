@@ -11,93 +11,172 @@
 
   <main class="page-main">
     <div class="container">
-      <section class="hero">
-        <span class="hero-badge">Campus &amp; Community Reporting Platform</span>
-        <h1>Report local problems once. Track every step to resolution.</h1>
-        <p>
-          CivicLink gives students, staff, and community residents a single structured place to report
-          non-emergency infrastructure issues—from faulty streetlights to leaking pipes—and follow
-          verified status updates.
-        </p>
-        <div class="hero-cta">
-          <a class="btn btn-white" href="submit-report.html">Submit a Report</a>
-          <a class="btn btn-white-outline" href="register.html">Create Account</a>
-          <a class="btn btn-white-outline" href="login.html">Sign In</a>
+      <!-- Asymmetric Editorial Hero -->
+      <section class="hero-atlas reveal">
+        <div>
+          <span class="hero-pill">Civic Dispatch · Campus &amp; Community</span>
+          <h1>Report local problems once. Track every step to resolution.</h1>
+          <p>
+            A single, accountable ledger for students, university staff, and community residents to
+            log non-emergency infrastructure issues—from faulty streetlights to leaking pipes—and
+            follow verified progress.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-accent" href="submit-report.html">Submit a Report</a>
+            <a class="btn btn-white" href="register.html">Create Account</a>
+            <a class="btn btn-white-outline" href="login.html">Sign In</a>
+          </div>
         </div>
+
+        <aside class="hero-ledger" aria-label="Civic workflow summary">
+          <div class="eyebrow" style="color: #8BE4CE; margin-bottom: 4px;">Live Tracking Standard</div>
+          <div class="ledger-row">
+            <span>1. Reference Code</span>
+            <span class="ref-code" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.22);">CL-2026-XXXXXX</span>
+          </div>
+          <div class="ledger-row">
+            <span>2. Audit History</span>
+            <span class="badge badge-under-review">Timestamped Log</span>
+          </div>
+          <div class="ledger-row">
+            <span>3. SMS Sandbox</span>
+            <span class="badge badge-resolved">Africa's Talking</span>
+          </div>
+        </aside>
       </section>
 
-      <section class="grid-4" style="margin-bottom: 32px;">
-        <div class="stat-card">
-          <div class="stat-label">Total Sample Reports</div>
-          <div class="stat-value" id="hero-total">4</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">In Progress</div>
-          <div class="stat-value" id="hero-progress">1</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Resolved</div>
-          <div class="stat-value" id="hero-resolved">1</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Avg. Tracking</div>
-          <div class="stat-value">100%</div>
-        </div>
-      </section>
+      <!-- How It Works -->
+      <section class="grid-3 reveal reveal-d1" style="margin-bottom: 28px;">
+        <article class="card">
+          <span class="eyebrow">Step 01</span>
+          <h2 style="margin: 0 0 8px; font-size: 1.25rem;">Submit Structured Details</h2>
+          <p class="form-hint" style="margin: 0;">
+            Select Campus or Community, pick an issue category, describe the problem, and optionally
+            attach location text or photographic evidence.
+          </p>
+        </article>
 
-      <section class="grid-3" style="margin-bottom: 32px;">
         <article class="card">
-          <h3>1. Submit with Details</h3>
-          <p class="form-hint">
-            Choose Campus or Community, pick a category, describe the issue, and attach an optional
-            location or photo.
+          <span class="eyebrow">Step 02</span>
+          <h2 style="margin: 0 0 8px; font-size: 1.25rem;">Receive Unique Reference</h2>
+          <p class="form-hint" style="margin: 0;">
+            Every accepted submission generates a unique code (like <code>CL-2026-0001</code>) so
+            reports never vanish inside informal chat threads.
           </p>
         </article>
+
         <article class="card">
-          <h3>2. Get a Reference Code</h3>
-          <p class="form-hint">
-            Every accepted report receives a unique code (like <code>CL-2026-0001</code>) so nothing
-            is lost in informal chat groups.
-          </p>
-        </article>
-        <article class="card">
-          <h3>3. Track Full History</h3>
-          <p class="form-hint">
-            Follow every administrative review, assignment, and status change with timestamps and
-            optional SMS notifications.
+          <span class="eyebrow">Step 03</span>
+          <h2 style="margin: 0 0 8px; font-size: 1.25rem;">Track Verified Updates</h2>
+          <p class="form-hint" style="margin: 0;">
+            Follow every administrative review, assignment, and resolution note alongside Africa's
+            Talking SMS sandbox notifications.
           </p>
         </article>
       </section>
 
-      <section class="card">
-        <div class="page-header" style="margin-bottom: 12px;">
+      <!-- Live Recent Reports or Sign-in Prompt -->
+      <section class="card reveal reveal-d2">
+        <div class="page-header" style="margin-bottom: 14px;">
           <div>
-            <h2 style="margin: 0 0 4px;">Quick Demo Navigation</h2>
-            <p class="form-hint">Explore all 7 CivicLink pages powered by in-browser sample data.</p>
+            <span class="eyebrow">Live Workspace</span>
+            <h2 style="margin: 0 0 4px; font-size: 1.35rem;">Your CivicLink Activity</h2>
+            <p id="home-subtitle" class="form-hint" style="margin: 0;">
+              Sign in to view your submitted reports or open the administrator queue.
+            </p>
           </div>
-          <div class="nav-actions">
-            <a class="btn btn-primary btn-sm" href="dashboard.html">Open User Dashboard</a>
-            <a class="btn btn-accent btn-sm" href="admin-dashboard.html">Open Admin Dashboard</a>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a id="home-primary-cta" class="btn btn-primary btn-sm" href="login.html">Sign In</a>
+            <a id="home-secondary-cta" class="btn btn-outline btn-sm" href="register.html">Register</a>
           </div>
         </div>
+        <div id="home-activity"></div>
       </section>
     </div>
   </main>
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('home');
-    const reports = CivicLinkMock.getState().reports;
-    document.getElementById('hero-total').textContent = reports.length;
-    document.getElementById('hero-progress').textContent = reports.filter(
-      (r) => r.status === 'In Progress' || r.status === 'Under Review' || r.status === 'Assigned'
-    ).length;
-    document.getElementById('hero-resolved').textContent = reports.filter(
-      (r) => r.status === 'Resolved'
-    ).length;
+
+    async function loadHomeActivity() {
+      const user = CivicLinkApi.getStoredUser();
+      const token = CivicLinkApi.getToken();
+      const container = document.getElementById('home-activity');
+      const subtitle = document.getElementById('home-subtitle');
+      const primaryCta = document.getElementById('home-primary-cta');
+      const secondaryCta = document.getElementById('home-secondary-cta');
+
+      if (!token || !user) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>Private Reporter &amp; Admin Portals</h3>
+            <p>Reports are protected per account. Sign in with your account or register to start reporting.</p>
+            <a class="btn btn-accent btn-sm" href="login.html">Sign In to Continue</a>
+          </div>
+        `;
+        return;
+      }
+
+      const isAdmin = user.role === 'admin';
+      subtitle.textContent = isAdmin
+        ? 'Latest reports awaiting administrative review.'
+        : 'Your most recently updated problem reports.';
+      primaryCta.href = isAdmin ? 'admin-dashboard.html' : 'dashboard.html';
+      primaryCta.textContent = isAdmin ? 'Open Admin Queue' : 'Open User Dashboard';
+      secondaryCta.href = isAdmin ? 'admin-dashboard.html' : 'submit-report.html';
+      secondaryCta.textContent = isAdmin ? 'Manage Reports' : '+ Submit Report';
+
+      container.innerHTML = `
+        <div class="skeleton-stack" role="status" aria-label="Loading reports">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      `;
+
+      try {
+        const endpoint = isAdmin ? '/api/admin/reports' : '/api/reports/mine';
+        const { reports } = await CivicLinkApi.request(endpoint, { skipAuthRedirect: true });
+        if (!reports || reports.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <h3>No reports recorded yet</h3>
+              <p>Submit your first campus or community issue to generate a reference code.</p>
+              <a class="btn btn-accent btn-sm" href="submit-report.html">Submit a Report</a>
+            </div>
+          `;
+          return;
+        }
+
+        const esc = CivicLinkNav.escapeHtml;
+        container.innerHTML = `
+          <div class="report-cards">
+            ${reports
+              .slice(0, 3)
+              .map(
+                (r) => `
+              <div class="report-card">
+                <div>
+                  <span class="ref-code">${esc(r.reference_code)}</span>
+                  <h3>${esc(r.title)}</h3>
+                  <div class="report-meta">${esc(r.environment)} · ${esc(r.category)} · ${esc(CivicLinkApi.formatDate(r.updated_at || r.created_at))}</div>
+                </div>
+                <span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = `<p class="alert alert-error">${CivicLinkNav.escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    loadHomeActivity();
   </script>
 </body>
 </html>

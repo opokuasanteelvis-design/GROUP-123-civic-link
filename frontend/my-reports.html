@@ -11,99 +11,90 @@
 
   <main class="page-main">
     <div class="container">
-      <div class="page-header">
+      <div class="page-header reveal">
         <div>
+          <span class="eyebrow">Personal Tracking</span>
           <h1>My Submitted Reports</h1>
-          <p>Track current status and review the full status history for your reports.</p>
+          <p>Search by reference code, check current status, and inspect full audit history.</p>
         </div>
-        <a class="btn btn-primary" href="submit-report.html">+ Submit New Report</a>
+        <a class="btn btn-accent" href="submit-report.html">+ Submit New Report</a>
       </div>
 
-      <section class="card">
-        <div class="filters-bar">
-          <input id="my-search" type="search" placeholder="Search by reference code or title..." />
-          <select id="my-status">
-            <option value="">All statuses</option>
-            <option value="Submitted">Submitted</option>
-            <option value="Under Review">Under Review</option>
-            <option value="Assigned">Assigned</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Resolved">Resolved</option>
-            <option value="Rejected">Rejected</option>
-          </select>
-          <select id="my-env">
-            <option value="">All environments</option>
-            <option value="Campus">Campus</option>
-            <option value="Community">Community</option>
-          </select>
-        </div>
+      <section class="card reveal reveal-d1">
+        <search>
+          <form class="filters-bar" onsubmit="return false;">
+            <input id="my-search" type="search" autocapitalize="none" spellcheck="false" placeholder="Search by reference code or title..." aria-label="Search reports by reference code or title" />
+            <select id="my-status" aria-label="Filter by status">
+              <option value="">All statuses</option>
+              <option value="Submitted">Submitted</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <select id="my-env" aria-label="Filter by environment">
+              <option value="">All environments</option>
+              <option value="Campus">Campus</option>
+              <option value="Community">Community</option>
+            </select>
+          </form>
+        </search>
 
-        <div id="my-reports-container" class="report-cards"></div>
+        <div id="my-reports-container">
+          <div class="skeleton-stack" role="status" aria-label="Loading reports">
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+          </div>
+        </div>
       </section>
     </div>
   </main>
 
-  <!-- History Modal -->
-  <div id="history-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-backdrop" id="modal-backdrop"></div>
-    <div class="modal-card card">
-      <div class="page-header" style="margin-bottom: 12px;">
+  <!-- Native Accessible History Dialog (Modern Web Guidance) -->
+  <dialog id="history-dialog" class="civic-dialog" closedby="any" aria-labelledby="modal-title">
+    <div class="dialog-inner">
+      <div class="page-header" style="margin-bottom: 14px;">
         <div>
           <span id="modal-ref" class="ref-code"></span>
-          <h2 id="modal-title" style="margin: 4px 0 0;"></h2>
+          <h1 id="modal-title" style="margin: 8px 0 0; font-size: 1.45rem;"></h1>
         </div>
-        <button id="modal-close" class="btn btn-outline btn-sm" type="button">Close</button>
+        <form method="dialog">
+          <button class="btn btn-outline btn-sm" type="submit" autofocus>Close</button>
+        </form>
       </div>
       <div id="modal-body"></div>
     </div>
-  </div>
+  </dialog>
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('my-reports');
+
+    const historyDialog = document.getElementById('history-dialog');
+    CivicLinkApi.enableLightDismiss(historyDialog);
+
     let cachedReports = [];
 
     async function fetchReports() {
-      const token = localStorage.getItem('civiclink_token');
-      if (token) {
-        try {
-          const res = await fetch('/api/reports/mine', {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok) {
-            const data = await res.json();
-            cachedReports = data.reports.map((r) => ({
-              id: r.id,
-              referenceCode: r.reference_code,
-              title: r.title,
-              description: r.description,
-              environment: r.environment,
-              category: r.category,
-              location: r.location_text || 'Not specified',
-              photoPath: r.photo_path || '',
-              status: r.status,
-              assignedTo: r.assignee_name || '',
-              createdAt: r.created_at,
-              updatedAt: r.updated_at || r.created_at,
-              fromApi: true,
-            }));
-            renderReports();
-            return;
-          }
-        } catch {
-          // Fallback to sample data if offline
-        }
+      const token = CivicLinkApi.getToken();
+      if (!token) {
+        window.location.href = 'login.html';
+        return;
       }
 
-      const state = CivicLinkMock.getState();
-      const user = state.currentUser || { name: 'Ama Mensah', email: 'ama.mensah@civiclink.edu' };
-      cachedReports = state.reports.filter(
-        (r) => r.reporterEmail === user.email || r.reporterName === user.name
-      );
-      renderReports();
+      const container = document.getElementById('my-reports-container');
+      try {
+        const { reports } = await CivicLinkApi.request('/api/reports/mine');
+        cachedReports = reports || [];
+        renderReports();
+      } catch (err) {
+        container.innerHTML = `<p class="alert alert-error">${CivicLinkNav.escapeHtml(err.message)}</p>`;
+      }
     }
 
     function renderReports() {
@@ -116,7 +107,7 @@
         if (env && r.environment !== env) return false;
         if (
           search &&
-          !r.referenceCode.toLowerCase().includes(search) &&
+          !r.reference_code.toLowerCase().includes(search) &&
           !r.title.toLowerCase().includes(search)
         ) {
           return false;
@@ -128,91 +119,87 @@
       container.innerHTML = '';
 
       if (filtered.length === 0) {
-        container.innerHTML = '<p class="form-hint">No matching reports found.</p>';
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>No matching reports found</h3>
+            <p>Try clearing your search filters or submit a new problem report.</p>
+            <a class="btn btn-accent btn-sm" href="submit-report.html">Submit a Report</a>
+          </div>
+        `;
         return;
       }
 
+      const list = document.createElement('div');
+      list.className = 'report-cards';
+      const esc = CivicLinkNav.escapeHtml;
+
       filtered.forEach((r) => {
-        const esc = CivicLinkNav.escapeHtml;
         const card = document.createElement('div');
         card.className = 'report-card';
         card.innerHTML = `
           <div>
-            <span class="ref-code">${esc(r.referenceCode)}</span>
+            <span class="ref-code">${esc(r.reference_code)}</span>
             <h3>${esc(r.title)}</h3>
             <div class="report-meta">
-              ${esc(r.environment)} • ${esc(r.category)} • ${esc(r.location)} • Submitted ${esc(r.createdAt)} • Last updated ${esc(r.updatedAt || r.createdAt)}
-              ${r.assignedTo ? ` • Assigned: ${esc(r.assignedTo)}` : ''}
+              ${esc(r.environment)} · ${esc(r.category)} · ${esc(r.location_text || 'Not specified')} ·
+              Submitted ${esc(CivicLinkApi.formatDate(r.created_at))} ·
+              Last updated ${esc(CivicLinkApi.formatDate(r.updated_at || r.created_at))}
+              ${r.assignee_name ? ` · Assigned: ${esc(r.assignee_name)}` : ''}
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
-            <span class="${CivicLinkMock.statusBadgeClass(r.status)}">${esc(r.status)}</span>
+            <span class="${CivicLinkApi.statusBadgeClass(r.status)}">${esc(r.status)}</span>
             <button class="btn btn-outline btn-sm" type="button">View History</button>
           </div>
         `;
         card.querySelector('button').addEventListener('click', () => openHistoryModal(r));
-        container.appendChild(card);
+        list.appendChild(card);
       });
+
+      container.appendChild(list);
     }
 
     async function openHistoryModal(report) {
-      document.getElementById('modal-ref').textContent = report.referenceCode;
+      document.getElementById('modal-ref').textContent = report.reference_code;
       document.getElementById('modal-title').textContent = report.title;
+      const body = document.getElementById('modal-body');
+      body.innerHTML = '<div class="skeleton-stack"><div class="skeleton"></div></div>';
+      historyDialog.showModal();
 
-      let history = report.history || [];
-      if (report.fromApi) {
-        const token = localStorage.getItem('civiclink_token');
-        const res = await fetch(`/api/reports/${report.id}/history`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          history = data.history.map((h) => ({
-            oldStatus: h.old_status,
-            newStatus: h.new_status,
-            note: h.note || 'No note',
-            changedBy: h.changed_by_name,
-            changedAt: h.changed_at,
-          }));
-        }
+      try {
+        const { history } = await CivicLinkApi.request(`/api/reports/${report.id}/history`);
+        const esc = CivicLinkNav.escapeHtml;
+        body.innerHTML = `
+          <p style="margin-top:0;">${esc(report.description)}</p>
+          <p class="report-meta">
+            Status: <strong>${esc(report.status)}</strong> ·
+            Environment: ${esc(report.environment)} ·
+            Location: ${esc(report.location_text || 'Not specified')} ·
+            Last updated: <strong>${esc(CivicLinkApi.formatDate(report.updated_at || report.created_at))}</strong>
+          </p>
+          ${
+            report.photo_path
+              ? `<img src="${esc(report.photo_path)}" alt="Uploaded report photo" style="max-width:100%;max-height:240px;border-radius:10px;border:1px solid var(--border-hairline);margin-top:8px;" />`
+              : ''
+          }
+          <h2 style="margin:20px 0 8px;font-size:1.15rem;">Status History</h2>
+          <ul class="timeline">
+            ${history
+              .map((h) => {
+                const step = h.old_status ? `${h.old_status} → ${h.new_status}` : h.new_status;
+                return `<li><strong>${esc(step)}</strong> — ${esc(h.note || 'No note')} <span class="form-hint">(${esc(h.changed_by_name)}, ${esc(CivicLinkApi.formatDate(h.changed_at))})</span></li>`;
+              })
+              .join('')}
+          </ul>
+        `;
+      } catch (err) {
+        body.innerHTML = `<p class="alert alert-error">${CivicLinkNav.escapeHtml(err.message)}</p>`;
       }
-
-      const esc = CivicLinkNav.escapeHtml;
-      document.getElementById('modal-body').innerHTML = `
-        <p>${esc(report.description)}</p>
-        <p class="report-meta">
-          Status: <strong>${esc(report.status)}</strong> •
-          Environment: ${esc(report.environment)} •
-          Location: ${esc(report.location)} •
-          Last updated: <strong>${esc(report.updatedAt || report.createdAt)}</strong>
-        </p>
-        ${
-          report.photoPath
-            ? `<img src="${esc(report.photoPath)}" alt="Uploaded report photo" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--border);margin-top:8px;" />`
-            : ''
-        }
-        <h3 style="margin:18px 0 8px;">Status History</h3>
-        <ul class="timeline">
-          ${history
-            .map((h) => {
-              const step = h.oldStatus ? `${h.oldStatus} → ${h.newStatus}` : h.newStatus;
-              return `<li><strong>${esc(step)}</strong> — ${esc(h.note)} <span class="form-hint">(${esc(h.changedBy)}, ${esc(h.changedAt)})</span></li>`;
-            })
-            .join('')}
-        </ul>
-      `;
-      document.getElementById('history-modal').classList.remove('hidden');
-    }
-
-    function closeModal() {
-      document.getElementById('history-modal').classList.add('hidden');
     }
 
     document.getElementById('my-search').addEventListener('input', renderReports);
     document.getElementById('my-status').addEventListener('change', renderReports);
     document.getElementById('my-env').addEventListener('change', renderReports);
-    document.getElementById('modal-close').addEventListener('click', closeModal);
-    document.getElementById('modal-backdrop').addEventListener('click', closeModal);
 
     fetchReports();
   </script>

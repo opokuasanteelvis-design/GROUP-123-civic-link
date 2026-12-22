@@ -11,79 +11,86 @@
 
   <main class="page-main">
     <div class="container">
-      <div class="page-header">
+      <div class="page-header reveal">
         <div>
+          <span class="eyebrow">New Issue Filing</span>
           <h1>Submit a Problem Report</h1>
-          <p>Provide clear details so maintenance or community teams can locate and resolve the issue.</p>
+          <p>Provide clear details so campus or community teams can locate and resolve the issue.</p>
         </div>
         <a class="btn btn-outline" href="my-reports.html">View My Reports</a>
       </div>
 
-      <div class="grid-2" style="align-items: start;">
+      <div class="grid-2 reveal reveal-d1" style="align-items: start;">
         <section class="card">
           <form id="submit-form" class="form-stack" novalidate>
-            <div class="grid-2">
-              <label class="field">
-                Environment
-                <select id="rep-env" required>
-                  <option value="Campus">Campus</option>
-                  <option value="Community">Community</option>
-                </select>
-              </label>
+            <fieldset style="border:1px solid var(--border-hairline);border-radius:var(--radius-sm);padding:12px 14px;margin:0;">
+              <legend style="font-size:0.9rem;font-weight:700;padding:0 6px;">Environment <span aria-hidden="true">*</span></legend>
+              <div style="display:flex;gap:22px;flex-wrap:wrap;padding-top:4px;">
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;min-height:36px;">
+                  <input type="radio" name="environment" value="Campus" checked style="width:auto;min-height:auto;" />
+                  <span>Campus</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;min-height:36px;">
+                  <input type="radio" name="environment" value="Community" style="width:auto;min-height:auto;" />
+                  <span>Community</span>
+                </label>
+              </div>
+            </fieldset>
 
-              <label class="field">
-                Category
-                <select id="rep-cat" required>
-                  <option value="">Select a category...</option>
-                  <option value="Damaged Facility">Damaged Facility</option>
-                  <option value="Waste / Sanitation">Waste / Sanitation</option>
-                  <option value="Road / Pothole">Road / Pothole</option>
-                  <option value="Water / Leaking Pipe">Water / Leaking Pipe</option>
-                  <option value="Streetlight / Lighting">Streetlight / Lighting</option>
-                  <option value="Other">Other</option>
-                </select>
-              </label>
+            <div class="field">
+              <label for="rep-cat">Category <span aria-hidden="true">*</span></label>
+              <select id="rep-cat" name="category" required>
+                <option value="">Select a category...</option>
+                <option value="Damaged Facility">Damaged Facility</option>
+                <option value="Waste / Sanitation">Waste / Sanitation</option>
+                <option value="Road / Pothole">Road / Pothole</option>
+                <option value="Water / Leaking Pipe">Water / Leaking Pipe</option>
+                <option value="Streetlight / Lighting">Streetlight / Lighting</option>
+                <option value="Other">Other</option>
+              </select>
             </div>
 
-            <label class="field">
-              Report Title
-              <input id="rep-title" type="text" required minlength="3" maxlength="180" placeholder="e.g. Broken bench outside Engineering Lecture Hall" />
-            </label>
+            <div class="field">
+              <label for="rep-title">Report title <span aria-hidden="true">*</span></label>
+              <input id="rep-title" name="title" type="text" required minlength="3" maxlength="180" placeholder="e.g. Broken bench outside Engineering Lecture Hall" />
+            </div>
 
-            <label class="field">
-              Description
-              <textarea id="rep-desc" rows="4" required minlength="5" placeholder="Describe what happened, severity, and any safety notes..."></textarea>
-            </label>
+            <div class="field">
+              <label for="rep-desc">Description <span aria-hidden="true">*</span></label>
+              <textarea id="rep-desc" name="description" rows="4" required minlength="5" placeholder="Describe what happened, severity, and any safety notes..."></textarea>
+            </div>
 
-            <label class="field">
-              Location (optional)
-              <input id="rep-location" type="text" maxlength="255" placeholder="e.g. Engineering Block, Ground Floor Corridor" />
-            </label>
+            <div class="field">
+              <label for="rep-location">Location <span class="form-hint">(optional)</span></label>
+              <input id="rep-location" name="location_text" type="text" maxlength="255" placeholder="e.g. Engineering Block, Ground Floor Corridor" />
+            </div>
 
-            <label class="field">
-              Photo Evidence (optional, JPG/PNG/WEBP/GIF up to 3MB)
-              <input id="rep-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+            <div class="field">
+              <label for="rep-photo">Photo evidence <span class="form-hint">(optional, JPG/PNG/WEBP/GIF up to 3 MB)</span></label>
+              <input id="rep-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="padding:10px;" />
               <span class="form-hint" id="photo-preview-name">No image selected.</span>
-            </label>
+            </div>
 
-            <p id="rep-error" class="alert alert-error hidden" role="alert"></p>
-            <div id="rep-success" class="alert alert-success hidden" role="status"></div>
+            <p id="rep-error" class="alert alert-error hidden" role="alert" aria-live="polite"></p>
+            <div id="rep-success" class="alert alert-success hidden" role="status" aria-live="polite"></div>
 
-            <button class="btn btn-primary" type="submit">Submit Problem Report</button>
+            <button id="rep-submit" class="btn btn-accent" type="submit">Submit Problem Report</button>
           </form>
         </section>
 
         <aside class="card">
-          <h2 style="margin: 0 0 10px; font-size: 1.15rem;">Reporting Guidelines</h2>
-          <ul style="padding-left: 18px; margin: 0 0 16px; color: var(--text-muted); font-size: 0.92rem;">
+          <span class="eyebrow">Submission Standards</span>
+          <h2 style="margin: 0 0 12px; font-size: 1.25rem;">Reporting Guidelines</h2>
+          <ul style="padding-left: 18px; margin: 0 0 18px; color: var(--ink-secondary); font-size: 0.96rem; display:flex; flex-direction:column; gap:8px;">
             <li>Use CivicLink for <strong>non-emergency</strong> campus and community issues only.</li>
-            <li>Include a clear landmark or building name in the location field.</li>
-            <li>After submitting, save your generated reference code (e.g. <code>CL-2026-0005</code>).</li>
+            <li>Include a clear building name, block, or street landmark in the location field.</li>
+            <li>Every accepted report generates a unique reference code (e.g. <span class="ref-code">CL-2026-8F3A1C</span>).</li>
             <li>Track progress anytime on the <a href="my-reports.html">My Reports</a> page.</li>
           </ul>
           <div class="alert alert-info">
-            <strong>Traceable Submissions:</strong> Your report is saved under your authenticated
-            account with a unique reference code and initial status history entry.
+            <strong>Traceable &amp; Resilient:</strong> Your report is saved under your authenticated
+            account with an initial <code>Submitted</code> entry in <code>status_history</code>. Even if
+            the external SMS gateway is unavailable, your report is never lost.
           </div>
         </aside>
       </div>
@@ -92,12 +99,12 @@
 
   <footer id="site-footer" class="site-footer"></footer>
 
-  <script src="js/mock-data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
   <script>
     CivicLinkNav.initNav('submit');
 
-    const token = localStorage.getItem('civiclink_token');
+    const token = CivicLinkApi.getToken();
     if (!token) {
       window.location.href = 'login.html';
     }
@@ -106,7 +113,7 @@
     photoInput.addEventListener('change', () => {
       const file = photoInput.files[0];
       document.getElementById('photo-preview-name').textContent = file
-        ? `Selected: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`
+        ? `Selected: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`
         : 'No image selected.';
     });
 
@@ -114,36 +121,42 @@
       e.preventDefault();
       const errEl = document.getElementById('rep-error');
       const okEl = document.getElementById('rep-success');
+      const btn = document.getElementById('rep-submit');
       errEl.classList.add('hidden');
       okEl.classList.add('hidden');
 
-      const environment = document.getElementById('rep-env').value;
+      const envRadio = document.querySelector('input[name="environment"]:checked');
+      const environment = envRadio ? envRadio.value : 'Campus';
       const category = document.getElementById('rep-cat').value;
       const title = document.getElementById('rep-title').value.trim();
       const description = document.getElementById('rep-desc').value.trim();
       const locationText = document.getElementById('rep-location').value.trim();
       const photoFile = photoInput.files[0];
 
-      if (!['Campus', 'Community'].includes(environment)) {
-        errEl.textContent = 'Environment must be Campus or Community.';
-        errEl.classList.remove('hidden');
-        return;
-      }
       if (!category) {
+        document.getElementById('rep-cat').setAttribute('aria-invalid', 'true');
         errEl.textContent = 'Please select a problem category.';
         errEl.classList.remove('hidden');
         return;
       }
+      document.getElementById('rep-cat').removeAttribute('aria-invalid');
+
       if (title.length < 3) {
+        document.getElementById('rep-title').setAttribute('aria-invalid', 'true');
         errEl.textContent = 'Title must be at least 3 characters long.';
         errEl.classList.remove('hidden');
         return;
       }
+      document.getElementById('rep-title').removeAttribute('aria-invalid');
+
       if (description.length < 5) {
+        document.getElementById('rep-desc').setAttribute('aria-invalid', 'true');
         errEl.textContent = 'Please enter a brief description (at least 5 characters).';
         errEl.classList.remove('hidden');
         return;
       }
+      document.getElementById('rep-desc').removeAttribute('aria-invalid');
+
       if (photoFile) {
         const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
         if (!allowed.includes(photoFile.type)) {
@@ -152,7 +165,7 @@
           return;
         }
         if (photoFile.size > 3 * 1024 * 1024) {
-          errEl.textContent = 'Photo must be 3MB or smaller.';
+          errEl.textContent = 'Photo must be 3 MB or smaller.';
           errEl.classList.remove('hidden');
           return;
         }
@@ -166,36 +179,35 @@
       if (locationText) formData.append('location_text', locationText);
       if (photoFile) formData.append('photo', photoFile);
 
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = 'Submitting report...';
+
       try {
-        const res = await fetch('/api/reports', {
+        const data = await CivicLinkApi.request('/api/reports', {
           method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
           body: formData,
         });
-        const data = await res.json();
-        if (res.status === 401) {
-          localStorage.removeItem('civiclink_token');
-          window.location.href = 'login.html';
-          return;
-        }
-        if (!res.ok) {
-          throw new Error(data.error || 'Failed to submit report.');
-        }
 
         document.getElementById('submit-form').reset();
         document.getElementById('photo-preview-name').textContent = 'No image selected.';
+
         const smsNote = data.sms
           ? data.sms.simulated
             ? `SMS Notification: Simulated locally (${data.sms.reason || 'mock mode'}).`
             : data.sms.delivered
-              ? `SMS Notification: Sent via Africa's Talking Sandbox.`
+              ? "SMS Notification: Sent via Africa's Talking Sandbox."
               : `SMS Notification failed (${data.sms.error}), but your report was saved.`
           : '';
-        okEl.innerHTML = `Report submitted successfully! Your reference code is <strong>${data.report.reference_code}</strong>. ${smsNote} <a href="my-reports.html">Track it in My Reports</a>.`;
+        okEl.innerHTML = `Report submitted! Reference code: <span class="ref-code">${CivicLinkNav.escapeHtml(data.report.reference_code)}</span>. ${CivicLinkNav.escapeHtml(smsNote)} <a href="my-reports.html">Track it in My Reports</a>.`;
         okEl.classList.remove('hidden');
       } catch (err) {
         errEl.textContent = err.message;
         errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.textContent = 'Submit Problem Report';
       }
     });
   </script>
